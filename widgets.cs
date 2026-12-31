@@ -1,4 +1,4 @@
-// desktop-widgets: glaskacheln, die direkt auf dem hintergrund liegen
+﻿// desktop-widgets: glaskacheln, die direkt auf dem hintergrund liegen
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,6 +12,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Path = System.Windows.Shapes.Path;
 using WF = System.Windows.Forms;
 
 public static class Widgets
@@ -157,21 +158,42 @@ public static class Widgets
         return Note(content);
     }
 
-    static Line Hand(Canvas face, double length, double width, Brush color)
+    static Line Hand(Canvas face, double length, double tail, double width, Brush color)
     {
-        var line = new Line { X1 = 71, Y1 = 71, X2 = 71, Y2 = 71 - length, Stroke = color, StrokeThickness = width, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, RenderTransform = new RotateTransform(0, 71, 71) };
+        var line = new Line { X1 = 71, Y1 = 71 + tail, X2 = 71, Y2 = 71 - length, Stroke = color, StrokeThickness = width, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, RenderTransform = new RotateTransform(0, 71, 71) };
         face.Children.Add(line);
         return line;
     }
 
+    static void Dot(Canvas face, double x, double y, double size, Brush color)
+    {
+        var dot = new Ellipse { Width = size, Height = size, Fill = color };
+        Canvas.SetLeft(dot, x - size / 2);
+        Canvas.SetTop(dot, y - size / 2);
+        face.Children.Add(dot);
+    }
+
+    // wie die uhr auf dem iphone: weißes zifferblatt, zahlen, oranger sekundenzeiger
     static Action Clock(Grid content)
     {
+        var ink = new SolidColorBrush(Color.FromRgb(28, 28, 30));
+        var orange = new SolidColorBrush(Color.FromRgb(255, 149, 0));
         var face = new Canvas { Width = 142, Height = 142 };
-        for (int i = 0; i < 12; i++)
-            face.Children.Add(new Line { X1 = 71, Y1 = 3, X2 = 71, Y2 = i % 3 == 0 ? 14 : 9, Stroke = Brushes.White, Opacity = i % 3 == 0 ? 0.9 : 0.4, StrokeThickness = 2, RenderTransform = new RotateTransform(i * 30, 71, 71) });
-        var hour = Hand(face, 36, 5, Brushes.White);
-        var minute = Hand(face, 54, 3.5, Brushes.White);
-        var second = Hand(face, 60, 1.5, Config.Accent);
+        Dot(face, 71, 71, 142, new SolidColorBrush(Color.FromRgb(250, 250, 252)));
+        for (int i = 0; i < 60; i++)
+            face.Children.Add(new Line { X1 = 71, Y1 = 4, X2 = 71, Y2 = i % 5 == 0 ? 10 : 7, Stroke = ink, Opacity = i % 5 == 0 ? 0.85 : 0.25, StrokeThickness = i % 5 == 0 ? 1.8 : 1, RenderTransform = new RotateTransform(i * 6, 71, 71) });
+        for (int n = 1; n <= 12; n++)
+        {
+            var number = new TextBlock { Text = n.ToString(), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = ink, Width = 22, Height = 18, TextAlignment = TextAlignment.Center };
+            Canvas.SetLeft(number, 71 + 50 * Math.Sin(n * Math.PI / 6) - 11);
+            Canvas.SetTop(number, 71 - 50 * Math.Cos(n * Math.PI / 6) - 9);
+            face.Children.Add(number);
+        }
+        var hour = Hand(face, 32, 0, 5, ink);
+        var minute = Hand(face, 52, 0, 3.5, ink);
+        Dot(face, 71, 71, 9, ink);
+        var second = Hand(face, 60, 14, 1.5, orange);
+        Dot(face, 71, 71, 6, orange);
         content.Children.Add(face);
         Action draw = delegate
         {
@@ -283,28 +305,66 @@ public static class Widgets
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMORY m);
     [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
 
+    // aktivitätsringe wie auf der watch: außen cpu, mitte ram, innen laufwerk c
     static Action System(Grid content)
     {
-        var box = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        content.Children.Add(box);
-        TextBlock cpuText, ramText;
-        Bar(box, "cpu", out cpuText);
-        var cpu = lastFill;
-        Bar(box, "ram", out ramText);
-        var ram = lastFill;
+        var rings = new Canvas { Width = 96, Height = 96, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+        content.Children.Add(rings);
+        var legend = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
+        content.Children.Add(legend);
+        var colors = new[] { Color.FromRgb(250, 17, 79), Color.FromRgb(164, 255, 0), Color.FromRgb(0, 215, 255) };
+        var names = new[] { "cpu", "ram", "c:" };
+        var arcs = new Path[3];
+        var values = new TextBlock[3];
+        for (int i = 0; i < 3; i++)
+        {
+            double r = 43 - i * 12.5;
+            var back = new Ellipse { Width = 2 * r + 10, Height = 2 * r + 10, StrokeThickness = 10, Stroke = new SolidColorBrush(Color.FromArgb(55, colors[i].R, colors[i].G, colors[i].B)) };
+            Canvas.SetLeft(back, 48 - r - 5);
+            Canvas.SetTop(back, 48 - r - 5);
+            rings.Children.Add(back);
+            arcs[i] = new Path { Stroke = new SolidColorBrush(colors[i]), StrokeThickness = 10, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+            rings.Children.Add(arcs[i]);
+            var column = new StackPanel { Width = 46 };
+            var name = Text(names[i], 10, 1, true);
+            name.Foreground = arcs[i].Stroke;
+            values[i] = Text("", 12, 1, true);
+            name.HorizontalAlignment = values[i].HorizontalAlignment = HorizontalAlignment.Center;
+            column.Children.Add(name);
+            column.Children.Add(values[i]);
+            legend.Children.Add(column);
+        }
+        Action<int, double> ring = (i, part) =>
+        {
+            part = Math.Max(0.001, Math.Min(0.999, part));
+            double r = 43 - i * 12.5, a = part * 2 * Math.PI;
+            var figure = new PathFigure { StartPoint = new Point(48, 48 - r) };
+            figure.Segments.Add(new ArcSegment(new Point(48 + r * Math.Sin(a), 48 - r * Math.Cos(a)), new Size(r, r), 0, part > 0.5, SweepDirection.Clockwise, true));
+            arcs[i].Data = new PathGeometry(new[] { figure });
+            values[i].Text = (int)Math.Round(part * 100) + "%";
+        };
         long idle0 = 0, all0 = 0;
+        int wait = 0;
         Action draw = delegate
         {
             long idle, kernel, user;
             if (GetSystemTimes(out idle, out kernel, out user))
             {
                 long all = kernel + user, span = all - all0; // kernel enthält die leerlaufzeit
-                if (all0 > 0 && span > 0) Level(cpu, cpuText, 1 - (idle - idle0) / (double)span);
+                if (all0 > 0 && span > 0) ring(0, 1 - (idle - idle0) / (double)span);
                 idle0 = idle;
                 all0 = all;
             }
             var m = new MEMORY { Length = Marshal.SizeOf(typeof(MEMORY)) };
-            if (GlobalMemoryStatusEx(ref m)) Level(ram, ramText, m.Load / 100.0);
+            if (GlobalMemoryStatusEx(ref m)) ring(1, m.Load / 100.0);
+            if (wait-- > 0) return;
+            wait = 30;
+            try
+            {
+                var c = new DriveInfo("C");
+                ring(2, 1 - c.AvailableFreeSpace / (double)c.TotalSize);
+            }
+            catch { }
         };
         draw();
         refresh["system"] = draw;
