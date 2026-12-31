@@ -11,3 +11,5 @@
 !/app.manifest
 !/zack.ico
 !/fonts/
+!update.ps1
+!update.cmd
