@@ -63,6 +63,15 @@ public static class Widgets
         var content = new Grid { Margin = new Thickness(Pad) };
         var piece = Glas.Piece(26, 7, new SolidColorBrush(Color.FromArgb(120, 40, 46, 66)), new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)), Color.FromArgb(110, 18, 20, 30), content);
         piece.Width = piece.Height = Side;
+        piece.Children.Add(Glas.Part(new Border
+        {
+            CornerRadius = new CornerRadius(26), IsHitTestVisible = false,
+            Background = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(Color.FromArgb(34, 255, 255, 255), 0), new GradientStop(Color.FromArgb(8, 255, 255, 255), 0.4),
+                new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.41), new GradientStop(Color.FromArgb(14, 255, 255, 255), 1),
+            }, new Point(0, 0), new Point(0.35, 1)),
+        }));
         piece.Margin = new Thickness(Gap + 6);
         var w = new Window
         {
@@ -165,6 +174,11 @@ public static class Widgets
         return line;
     }
 
+    static System.Windows.Media.Effects.DropShadowEffect Shadow(double blur, double depth)
+    {
+        return new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = blur, ShadowDepth = depth, Direction = 290, Opacity = 0.35 };
+    }
+
     static void Dot(Canvas face, double x, double y, double size, Brush color)
     {
         var dot = new Ellipse { Width = size, Height = size, Fill = color };
@@ -179,7 +193,14 @@ public static class Widgets
         var ink = new SolidColorBrush(Color.FromRgb(28, 28, 30));
         var orange = new SolidColorBrush(Color.FromRgb(255, 149, 0));
         var face = new Canvas { Width = 142, Height = 142 };
-        Dot(face, 71, 71, 142, new SolidColorBrush(Color.FromRgb(250, 250, 252)));
+        // metallrand: oben hell, unten dunkel, darin das leicht gewölbte zifferblatt
+        Dot(face, 71, 71, 142, new LinearGradientBrush(Color.FromRgb(235, 238, 244), Color.FromRgb(96, 100, 110), 60));
+        Dot(face, 71, 71, 137, new LinearGradientBrush(Color.FromRgb(120, 124, 134), Color.FromRgb(225, 228, 234), 60));
+        var dial = new RadialGradientBrush { GradientOrigin = new Point(0.42, 0.34), Center = new Point(0.5, 0.45), RadiusX = 0.62, RadiusY = 0.62 };
+        dial.GradientStops.Add(new GradientStop(Color.FromRgb(255, 255, 255), 0));
+        dial.GradientStops.Add(new GradientStop(Color.FromRgb(246, 246, 249), 0.7));
+        dial.GradientStops.Add(new GradientStop(Color.FromRgb(218, 220, 227), 1));
+        Dot(face, 71, 71, 133, dial);
         for (int i = 0; i < 60; i++)
             face.Children.Add(new Line { X1 = 71, Y1 = 4, X2 = 71, Y2 = i % 5 == 0 ? 10 : 7, Stroke = ink, Opacity = i % 5 == 0 ? 0.85 : 0.25, StrokeThickness = i % 5 == 0 ? 1.8 : 1, RenderTransform = new RotateTransform(i * 6, 71, 71) });
         for (int n = 1; n <= 12; n++)
@@ -194,13 +215,25 @@ public static class Widgets
         Dot(face, 71, 71, 9, ink);
         var second = Hand(face, 60, 14, 1.5, orange);
         Dot(face, 71, 71, 6, orange);
+        // zeiger werfen schatten, der sekundenzeiger liegt am höchsten
+        hour.Effect = Shadow(3, 2.5);
+        minute.Effect = Shadow(4, 3.5);
+        second.Effect = Shadow(5, 5);
+        // das glas vor dem zifferblatt: ein weicher reflex in der oberen hälfte
+        var shine = new Ellipse { Width = 112, Height = 62, IsHitTestVisible = false, Fill = new LinearGradientBrush(Color.FromArgb(105, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90) };
+        Canvas.SetLeft(shine, 15);
+        Canvas.SetTop(shine, 7);
+        face.Children.Add(shine);
         content.Children.Add(face);
         Action draw = delegate
         {
             var t = DateTime.Now;
             ((RotateTransform)hour.RenderTransform).Angle = (t.Hour % 12 + t.Minute / 60.0) * 30;
             ((RotateTransform)minute.RenderTransform).Angle = (t.Minute + t.Second / 60.0) * 6;
-            ((RotateTransform)second.RenderTransform).Angle = t.Second * 6;
+            // gleitet bis zur nächsten sekunde, statt zu springen
+            var from = (t.Second + t.Millisecond / 1000.0) * 6;
+            ((RotateTransform)second.RenderTransform).BeginAnimation(RotateTransform.AngleProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(from, from + 6.3, TimeSpan.FromSeconds(1.05)));
         };
         draw();
         refresh["uhr"] = draw;
@@ -323,7 +356,7 @@ public static class Widgets
             Canvas.SetLeft(back, 48 - r - 5);
             Canvas.SetTop(back, 48 - r - 5);
             rings.Children.Add(back);
-            arcs[i] = new Path { Stroke = new SolidColorBrush(colors[i]), StrokeThickness = 10, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+            arcs[i] = new Path { Effect = Shadow(5, 1.5), Stroke = new LinearGradientBrush(Color.Multiply(colors[i], 0.72f), colors[i], 45), StrokeThickness = 10, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
             rings.Children.Add(arcs[i]);
             var column = new StackPanel { Width = 46 };
             var name = Text(names[i], 10, 1, true);
