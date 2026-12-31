@@ -132,6 +132,7 @@ public partial class Skin
 
         bool button = MouseButton();
         Corner(c, visibleCursor && !button && !game, now);
+        Skin.OverlayLabel(true);
 
         WF.Screen dockOn = null; // an wessen unterkante die maus grad das dock holt
         bool primaryCovered = false;

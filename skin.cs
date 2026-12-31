@@ -293,9 +293,25 @@ public partial class Skin
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(int action, int param, string value, int flags);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int index);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    static bool hidOverlay;
+
+    // nvidias leeres desktop-overlay malt ohne taskleiste seinen namen unten links hin.
+    // nur verstecken, solange es durchklickbar ist (also nicht grad offen und in benutzung)
+    public static void OverlayLabel(bool hide)
+    {
+        var h = FindWindow("CEF-OSC-WIDGET", "NVIDIA GeForce Overlay DT");
+        if (h == IntPtr.Zero) return;
+        if (!hide) { if (hidOverlay) ShowWindow(h, 8); hidOverlay = false; }
+        else if ((GetWindowLong(h, -20) & 0x20) != 0) { ShowWindow(h, 0); hidOverlay = true; }
+    }
+
     public static void Restore()
     {
         ShowTaskbar(true);
+        OverlayLabel(false);
         if (!File.Exists(StateFile)) return;
         var s = File.ReadAllLines(StateFile);
         int state;

@@ -102,11 +102,16 @@ public partial class SettingsWindow : Window
     void Tab(string name, string glyph, Action build)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        var icon = Mac.Glyph(glyph, 14, fg);
-        icon.Margin = new Thickness(0, 0, 10, 0);
-        row.Children.Add(icon);
+        var color = name == "allgemein" ? Color.FromRgb(142, 142, 147) : name == "aussehen" ? Color.FromRgb(175, 82, 222) : name == "anpassen" ? Color.FromRgb(255, 149, 0)
+            : name == "insel" ? Color.FromRgb(72, 72, 78) : name == "ai" ? Color.FromRgb(94, 92, 230) : name == "dock" ? Color.FromRgb(0, 122, 255)
+            : name == "hintergrund" ? Color.FromRgb(50, 173, 230) : Color.FromRgb(255, 45, 85);
+        row.Children.Add(new Border
+        {
+            Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center,
+            Background = new LinearGradientBrush(Color.Add(color, Color.FromArgb(0, 28, 28, 28)), color, 90), Child = Mac.Glyph(glyph, 12, Brushes.White),
+        });
         row.Children.Add(new TextBlock { Text = Sprache.T(name), Foreground = fg, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center });
-        var b = new Border { Height = 34, CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 0, 0, 0), Margin = new Thickness(0, 1, 0, 1), Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = row };
+        var b = new Border { Height = 34, CornerRadius = new CornerRadius(9), Padding = new Thickness(7, 0, 0, 0), Margin = new Thickness(0, 1, 0, 1), Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = row };
         Click(b, () => Show(name, build));
         tabs[name] = b;
         nav.Children.Add(b);
@@ -122,6 +127,7 @@ public partial class SettingsWindow : Window
             foreach (var text in row.Children.OfType<TextBlock>()) text.Foreground = on ? Brushes.White : fg;
         }
         page.Children.Clear();
+        group = null;
         page.Children.Add(new TextBlock { Text = Sprache.T(name), FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = fg, Margin = new Thickness(0, 0, 0, 12) });
         scroll.ScrollToTop();
         build();
@@ -134,7 +140,22 @@ public partial class SettingsWindow : Window
         e.MouseLeftButtonUp += (o, a) => { a.Handled = true; action(); };
     }
 
-    void Head(string text) { page.Children.Add(new TextBlock { Text = Sprache.T(text), Foreground = dim, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 6) }); }
+    Border group;
+
+    void Row(FrameworkElement content)
+    {
+        var last = page.Children.Count > 0 ? page.Children[page.Children.Count - 1] : null;
+        if (group == null || last != group)
+        {
+            group = new Border { Background = card, CornerRadius = new CornerRadius(11), Padding = new Thickness(13, 3, 13, 3), Margin = new Thickness(0, 0, 0, 2), Child = new StackPanel() };
+            page.Children.Add(group);
+        }
+        var rows = (StackPanel)group.Child;
+        if (rows.Children.Count > 0) rows.Children.Add(new Border { Height = 1, Background = card });
+        rows.Children.Add(content);
+    }
+
+    void Head(string text) { page.Children.Add(new TextBlock { Text = Sprache.T(text), Foreground = dim, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 16, 0, 6) }); }
 
     void Toggle(string name, bool on, Action<bool> set)
     {
@@ -146,16 +167,16 @@ public partial class SettingsWindow : Window
             knob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         };
         draw();
-        var row = new DockPanel { Background = Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, 5, 0, 5) };
+        var row = new DockPanel { Background = Brushes.Transparent, Cursor = Cursors.Hand, MinHeight = 34 };
         DockPanel.SetDock(track, System.Windows.Controls.Dock.Right);
         row.Children.Add(track);
         row.Children.Add(new TextBlock { Text = Sprache.T(name), Foreground = fg, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center });
         Click(row, () => { on = !on; draw(); set(on); });
-        page.Children.Add(row);
+        Row(row);
     }
 
     // auswahl aus ein paar werten, als reihe von knöpfen
-    void Pick(string[][] options, string current, Func<string, bool> set)
+    void Pick(string[][] options, string current, Func<string, bool> set, string label = null)
     {
         var row = new WrapPanel();
         var all = new List<Border>();
@@ -163,7 +184,7 @@ public partial class SettingsWindow : Window
         {
             var key = option[0];
             var text = new TextBlock { Text = Sprache.T(option[1]), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
-            var b = new Border { Height = 30, CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 0, 14, 0), Margin = new Thickness(0, 0, 6, 6), Cursor = Cursors.Hand, Child = text, Tag = key };
+            var b = new Border { Height = 25, CornerRadius = new CornerRadius(6), Padding = new Thickness(13, 0, 13, 0), Margin = new Thickness(1), Cursor = Cursors.Hand, Child = text, Tag = key };
             all.Add(b);
             row.Children.Add(b);
         }
@@ -172,7 +193,7 @@ public partial class SettingsWindow : Window
             foreach (var b in all)
             {
                 bool on = (string)b.Tag == current;
-                b.Background = on ? (Brush)Config.Accent : card;
+                b.Background = on ? (Brush)Config.Accent : Brushes.Transparent;
                 ((TextBlock)b.Child).Foreground = on ? Brushes.White : fg;
             }
         };
@@ -182,16 +203,24 @@ public partial class SettingsWindow : Window
             Click(chip, () => { if (set((string)chip.Tag)) { current = (string)chip.Tag; mark(); } });
         }
         mark();
-        page.Children.Add(row);
+        var control = new Border { Background = card, CornerRadius = new CornerRadius(8), Padding = new Thickness(2), Margin = new Thickness(0, 7, 0, 7), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Child = row };
+        if (label == null) { Row(control); return; }
+        // wie am mac: beschriftung links, schalter rechts
+        row.MaxWidth = 290;
+        var line = new DockPanel { MinHeight = 38 };
+        control.HorizontalAlignment = HorizontalAlignment.Right;
+        DockPanel.SetDock(control, System.Windows.Controls.Dock.Right);
+        line.Children.Add(control);
+        line.Children.Add(new TextBlock { Text = Sprache.T(label), Foreground = fg, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+        Row(line);
     }
 
     // eine zeile: überschrift, auswahl, speichern und sofort anwenden
     void Option(string head, string key, string fallback, Action apply, params string[] pairs)
     {
-        Head(head);
         var options = new string[pairs.Length / 2][];
         for (int i = 0; i < options.Length; i++) options[i] = new[] { pairs[2 * i], pairs[2 * i + 1] };
-        Pick(options, Config.Get(key, fallback), v => { Config.Set(key, v); if (apply != null) apply(); return true; });
+        Pick(options, Config.Get(key, fallback), v => { Config.Set(key, v); if (apply != null) apply(); return true; }, head);
     }
 
     void Customize()
@@ -212,13 +241,16 @@ public partial class SettingsWindow : Window
             path.Text = Ordner.Downloads;
             return false;
         });
+        Head("bewegung");
         Option("animationen: tempo", "anim-tempo", "normal", null, "ruhig", "ruhig", "normal", "normal", "flott", "flott", "aus", "aus");
         Option("animationen: nachfedern", "anim-federn", "normal", null, "keins", "keins", "normal", "normal", "viel", "viel");
         Option("widgets heben sich unter der maus", "widget-hover", "an", widgets, "an", "an", "aus", "aus");
+        Head("downloads-stapel");
         Option("dateien im stapel", "stapel-anzahl", "6", null, "4", "4", "6", "6", "8", "8", "12", "12");
         Option("form vom stapel", "stapel-bogen", "an", null, "an", "bogen", "aus", "gerade");
         Option("widget-größe", "widget-groesse", "mittel", Widgets.Resize, "klein", "klein", "mittel", "mittel", "gross", "groß");
         Option("widget-ecken", "widget-ecken", "rund", widgets, "eckig", "eckig", "rund", "rund", "kreis", "sehr rund");
+        Head("aussehen der widgets");
         Option("widget-stil", "widget-stil", "normal", widgets, "normal", "normal", "klar", "klarsicht", "getoent", "getönt");
         Option("widget-hintergrund", "widget-deckkraft", "mittel", widgets, "leicht", "durchsichtig", "mittel", "mittel", "dunkel", "dunkel");
         Option("widgets festhalten", "widget-fest", "aus", null, "aus", "verschiebbar", "an", "fest");
@@ -229,6 +261,7 @@ public partial class SettingsWindow : Window
         Option("screenshot-vorschau: wie groß", "schnappschuss-groesse", "mittel", null, "klein", "klein", "mittel", "mittel", "gross", "groß");
         Option("screenshot-vorschau: wie lange", "schnappschuss-dauer", "6", null, "3", "3 s", "6", "6 s", "12", "12 s", "0", "bleibt");
         Action bar = hooks.WallChanged; // baut leiste und dock neu auf
+        Head("menüleiste");
         Option("stil der leiste", "leiste-stil", "klar", bar, "klar", "durchsichtig", "glas", "glas", "dunkel", "dunkel");
         Option("uhr in der leiste", "leiste-stunden", Sprache.En ? "12" : "24", bar, "24", "24 h", "12", "12 h");
         Option("sekunden in der leiste", "leiste-sekunden", "aus", bar, "aus", "aus", "an", "an");
