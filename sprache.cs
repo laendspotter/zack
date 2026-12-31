@@ -364,7 +364,7 @@ public static class Sprache
             "woche", "week",
             "zuruf", "note",
             "weiter", "continue",
-            "alle fenster", "all windows", "schreibtisch", "desktop", "Top-Treffer", "Top hit", "Weitere", "More", "herunterfahren", "shut down",
+            "aktive ecke unten rechts", "hot corner bottom right", "alle fenster", "all windows", "schreibtisch", "desktop", "Top-Treffer", "Top hit", "Weitere", "More", "herunterfahren", "shut down",
             "uhr", "clock",
             "kalender", "calendar",
             "speicher", "storage",

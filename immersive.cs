@@ -93,6 +93,27 @@ public partial class Skin
         return covered;
     }
 
+    // aktive ecke wie beim mac: kurz unten rechts bleiben. erst wieder, wenn die maus weg war
+    DateTime cornerSince = DateTime.MaxValue;
+    bool cornerDone;
+
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
+
+    void Corner(CURSOR c, bool allowed, DateTime now)
+    {
+        var what = Config.Get("ecke", "aus");
+        var b = WF.Screen.PrimaryScreen.Bounds;
+        if (what == "aus" || !allowed || c.x < b.Right - 2 || c.y < b.Bottom - 2) { cornerSince = DateTime.MaxValue; cornerDone = false; return; }
+        if (cornerSince == DateTime.MaxValue) cornerSince = now;
+        if (cornerDone || (now - cornerSince).TotalMilliseconds < 250) return;
+        cornerDone = true;
+        byte key = what == "fenster" ? (byte)0x09 : (byte)0x44; // win+tab oder win+d
+        keybd_event(0x5B, 0, 0, IntPtr.Zero);
+        keybd_event(key, 0, 0, IntPtr.Zero);
+        keybd_event(key, 0, 2, IntPtr.Zero);
+        keybd_event(0x5B, 0, 2, IntPtr.Zero);
+    }
+
     public void RaiseDock()
     {
         Native.SetWindowPos(new System.Windows.Interop.WindowInteropHelper(dock).Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
@@ -110,6 +131,7 @@ public partial class Skin
         bool launchpad = LaunchpadShown != null && LaunchpadShown();
 
         bool button = MouseButton();
+        Corner(c, visibleCursor && !button && !game, now);
 
         WF.Screen dockOn = null; // an wessen unterkante die maus grad das dock holt
         bool primaryCovered = false;
