@@ -75,7 +75,7 @@ public static class Merker
         every = "";
         what = line.Trim();
         const RegexOptions any = RegexOptions.IgnoreCase;
-        var rel = Regex.Match(what, @"\bin\s+(\d{1,4}|einer|einem|an?)\s*(sekunden|sek|seconds|sec|s|minuten|minute|minutes|mins|min|m|stunden|stunde|std|hours|hour|h|tagen|tage|tag|days|day|d)\b", any);
+        var rel = Regex.Match(what, @"\bin\s+(\d{1,4}|einer|einem|an?)\s*(sekunden|sek|seconds|sec|s|minuten|minute|minutes|mins|min|m|stunden|stunde|std|hours|hour|h|tagen|tage|tag|days|day|d)(?![\w-])", any);
         if (rel.Success)
         {
             double n;
@@ -111,7 +111,7 @@ public static class Merker
                 var named = Regex.Match(rest, @"\b(?:(?:am|on|next|nächsten)\s+)?(" + Days[i] + @")\b", any);
                 if (!named.Success) continue;
                 int ahead = (i - (int)now.DayOfWeek + 7) % 7;
-                date = date.AddDays(ahead == 0 ? 7 : ahead);
+                date = date.AddDays(ahead == 0 && every == "" ? 7 : ahead); // "jeden freitag" darf heute noch kommen
                 dated = true;
                 rest = Cut(rest, named);
                 break;
@@ -301,6 +301,12 @@ public static class Merker
         return row;
     }
 
+    static void Advance(Item item)
+    {
+        do item.When = item.When.AddDays(item.Every == "w" ? 7 : 1);
+        while (item.When <= DateTime.Now);
+    }
+
     // mitteilung oben rechts, bleibt bis man was drückt
     static void Ring(Item item)
     {
@@ -308,7 +314,13 @@ public static class Merker
         Karte.Show("⏰ " + Sprache.T("erinnerung") + " · " + Stamp(item.When), item.Text, 0,
             Karte.Button("+10 min", () =>
             {
-                item.When = DateTime.Now.AddMinutes(10);
+                // bei wiederholenden bleibt die serie auf ihrer uhrzeit, nur diesmal kommt's später nochmal
+                if (item.Every == "") item.When = DateTime.Now.AddMinutes(10);
+                else
+                {
+                    All.Add(new Item { When = DateTime.Now.AddMinutes(10), Text = item.Text });
+                    Advance(item);
+                }
                 Save();
                 showing.Remove(item);
             }),
@@ -316,9 +328,7 @@ public static class Merker
             {
                 // wiederholende rücken zum nächsten termin weiter
                 if (item.Every == "") All.Remove(item);
-                else
-                    do item.When = item.When.AddDays(item.Every == "w" ? 7 : 1);
-                    while (item.When <= DateTime.Now);
+                else Advance(item);
                 Save();
                 showing.Remove(item);
             }));
