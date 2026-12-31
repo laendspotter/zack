@@ -39,6 +39,19 @@ public static class Widgets
         else if (open.TryGetValue(id, out w)) { w.Close(); open.Remove(id); refresh.Remove(id); }
     }
 
+    static double Zoom { get { var v = Config.Get("widget-groesse", "mittel"); return v == "klein" ? 0.8 : v == "gross" ? 1.25 : 1; } }
+    static double Round { get { var v = Config.Get("widget-ecken", "rund"); return v == "eckig" ? 8 : v == "kreis" ? 46 : 26; } }
+    static byte Dark { get { var v = Config.Get("widget-deckkraft", "mittel"); return v == "leicht" ? (byte)50 : v == "dunkel" ? (byte)215 : (byte)110; } }
+
+    // nach änderungen am aussehen alles neu aufbauen
+    public static void Reload()
+    {
+        foreach (var w in open.Values) w.Close();
+        open.Clear();
+        refresh.Clear();
+        foreach (var k in Kinds) if (Shown(k[0])) Open(k[0]);
+    }
+
     public static void Start(Island from)
     {
         island = from;
@@ -61,11 +74,12 @@ public static class Widgets
     {
         if (open.ContainsKey(id)) return;
         var content = new Grid { Margin = new Thickness(Pad) };
-        var piece = Glas.Piece(26, 7, new SolidColorBrush(Color.FromArgb(120, 40, 46, 66)), new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)), Color.FromArgb(110, 18, 20, 30), content);
+        var piece = Glas.Piece(Round, 7, new SolidColorBrush(Color.FromArgb((byte)(Dark + 10), 40, 46, 66)), new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)), Color.FromArgb(Dark, 18, 20, 30), content);
+        piece.LayoutTransform = new ScaleTransform(Zoom, Zoom);
         piece.Width = piece.Height = Side;
         piece.Children.Add(Glas.Part(new Border
         {
-            CornerRadius = new CornerRadius(26), IsHitTestVisible = false,
+            CornerRadius = new CornerRadius(Round), IsHitTestVisible = false,
             Background = new LinearGradientBrush(new GradientStopCollection
             {
                 new GradientStop(Color.FromArgb(34, 255, 255, 255), 0), new GradientStop(Color.FromArgb(8, 255, 255, 255), 0.4),
@@ -93,7 +107,7 @@ public static class Widgets
         piece.MouseLeftButtonDown += (o, e) => { if (e.Handled) return; grab = e.GetPosition(w); down = true; moved = false; piece.CaptureMouse(); };
         piece.MouseMove += (o, e) =>
         {
-            if (!down) return;
+            if (!down || Config.Get("widget-fest", "aus") == "an") return;
             var by = e.GetPosition(w) - grab;
             if (!moved && by.Length < 4) return;
             moved = true;
@@ -133,7 +147,7 @@ public static class Widgets
         w.FontFamily = Mac.Ui;
     }
 
-    const int CellSize = Side + 2 * (Gap + 6);
+    static int CellSize { get { return (int)(Side * Zoom) + 2 * (Gap + 6); } }
 
     // beim loslassen auf ein raster einrasten, das an der rechten oberen ecke hängt: so liegen alle bündig
     static void Snap(Window w)
@@ -180,7 +194,7 @@ public static class Widgets
             w.Top = y;
             return;
         }
-        int i = Array.FindIndex(Kinds, k => k[0] == id), cell = Side + 2 * (Gap + 6);
+        int i = Array.FindIndex(Kinds, k => k[0] == id), cell = CellSize;
         w.Left = area.Right - (2 - i % 2) * cell - 8;
         w.Top = area.Top + 36 + i / 2 * cell;
     }
@@ -237,16 +251,18 @@ public static class Widgets
     // wie die uhr auf dem iphone: weißes zifferblatt, zahlen, oranger sekundenzeiger
     static Action Clock(Grid content)
     {
-        var ink = new SolidColorBrush(Color.FromRgb(28, 28, 30));
+        bool night = Config.Get("uhr-blatt", "hell") == "dunkel";
+        var sweep = Config.Get("uhr-sekunden", "gleiten");
+        var ink = new SolidColorBrush(night ? Color.FromRgb(240, 240, 244) : Color.FromRgb(28, 28, 30));
         var orange = new SolidColorBrush(Color.FromRgb(255, 149, 0));
         var face = new Canvas { Width = 142, Height = 142 };
         // metallrand: oben hell, unten dunkel, darin das leicht gewölbte zifferblatt
         Dot(face, 71, 71, 142, new LinearGradientBrush(Color.FromRgb(235, 238, 244), Color.FromRgb(96, 100, 110), 60));
         Dot(face, 71, 71, 137, new LinearGradientBrush(Color.FromRgb(120, 124, 134), Color.FromRgb(225, 228, 234), 60));
         var dial = new RadialGradientBrush { GradientOrigin = new Point(0.42, 0.34), Center = new Point(0.5, 0.45), RadiusX = 0.62, RadiusY = 0.62 };
-        dial.GradientStops.Add(new GradientStop(Color.FromRgb(255, 255, 255), 0));
-        dial.GradientStops.Add(new GradientStop(Color.FromRgb(246, 246, 249), 0.7));
-        dial.GradientStops.Add(new GradientStop(Color.FromRgb(218, 220, 227), 1));
+        dial.GradientStops.Add(new GradientStop(night ? Color.FromRgb(52, 52, 58) : Color.FromRgb(255, 255, 255), 0));
+        dial.GradientStops.Add(new GradientStop(night ? Color.FromRgb(34, 34, 40) : Color.FromRgb(246, 246, 249), 0.7));
+        dial.GradientStops.Add(new GradientStop(night ? Color.FromRgb(16, 16, 20) : Color.FromRgb(218, 220, 227), 1));
         Dot(face, 71, 71, 133, dial);
         for (int i = 0; i < 60; i++)
             face.Children.Add(new Line { X1 = 71, Y1 = 4, X2 = 71, Y2 = i % 5 == 0 ? 10 : 7, Stroke = ink, Opacity = i % 5 == 0 ? 0.85 : 0.25, StrokeThickness = i % 5 == 0 ? 1.8 : 1, RenderTransform = new RotateTransform(i * 6, 71, 71) });
@@ -267,20 +283,22 @@ public static class Widgets
         minute.Effect = Shadow(4, 3.5);
         second.Effect = Shadow(5, 5);
         // das glas vor dem zifferblatt: ein weicher reflex in der oberen hälfte
-        var shine = new Ellipse { Width = 112, Height = 62, IsHitTestVisible = false, Fill = new LinearGradientBrush(Color.FromArgb(105, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90) };
+        var shine = new Ellipse { Width = 112, Height = 62, IsHitTestVisible = false, Fill = new LinearGradientBrush(Color.FromArgb(night ? (byte)30 : (byte)105, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90) };
         Canvas.SetLeft(shine, 15);
         Canvas.SetTop(shine, 7);
         face.Children.Add(shine);
+        if (sweep == "aus") second.Visibility = Visibility.Collapsed;
         content.Children.Add(face);
         Action draw = delegate
         {
             var t = DateTime.Now;
             ((RotateTransform)hour.RenderTransform).Angle = (t.Hour % 12 + t.Minute / 60.0) * 30;
             ((RotateTransform)minute.RenderTransform).Angle = (t.Minute + t.Second / 60.0) * 6;
+            var hand = (RotateTransform)second.RenderTransform;
+            if (sweep != "gleiten") { hand.Angle = t.Second * 6; return; }
             // gleitet bis zur nächsten sekunde, statt zu springen
             var from = (t.Second + t.Millisecond / 1000.0) * 6;
-            ((RotateTransform)second.RenderTransform).BeginAnimation(RotateTransform.AngleProperty,
-                new System.Windows.Media.Animation.DoubleAnimation(from, from + 6.3, TimeSpan.FromSeconds(1.05)));
+            hand.BeginAnimation(RotateTransform.AngleProperty, new global::System.Windows.Media.Animation.DoubleAnimation(from, from + 6.3, TimeSpan.FromSeconds(1.05)));
         };
         draw();
         refresh["uhr"] = draw;

@@ -1,4 +1,4 @@
-// fokus-modus: alles hinter dem aktiven fenster wird abgedunkelt, die abdunklung wandert mit
+﻿// fokus-modus: alles hinter dem aktiven fenster wird abgedunkelt, die abdunklung wandert mit
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -38,7 +38,7 @@ public static class Fokus
         dim = new Window
         {
             Title = "zack fokus", WindowStyle = WindowStyle.None, AllowsTransparency = true, ResizeMode = ResizeMode.NoResize,
-            Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)), ShowInTaskbar = false, ShowActivated = false, Opacity = 0,
+            Background = new SolidColorBrush(Color.FromArgb(byte.Parse(Config.Get("fokus-staerke", "150")), 0, 0, 0)), ShowInTaskbar = false, ShowActivated = false, Opacity = 0,
             Width = 1, Height = 1, Left = 0, Top = 0,
         };
         dim.SourceInitialized += delegate

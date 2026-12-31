@@ -128,7 +128,7 @@ public class Shelf : Window
         {
             using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"))
                 folder = key == null ? null : key.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") as string;
-            if (folder == null) folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            if (folder == null) folder = Ordner.Downloads;
             watcher = new FileSystemWatcher(folder);
             // browser laden in eine teildatei und benennen sie am ende um: genau das heißt "fertig"
             watcher.Renamed += (o, e) =>

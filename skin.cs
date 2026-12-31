@@ -1044,7 +1044,7 @@ public class Dock : SkinWindow
         {
             if (item.Key == "zack:suche") { skin.Search(); return; }
             if (item.Key == "zack:launchpad") { skin.Launchpad(); return; }
-            if (item.Key == "zack:downloads") { Process.Start("explorer.exe", "shell:Downloads"); return; }
+            if (item.Key == "zack:downloads") { Stapel.Toggle(); return; }
             if (item.Key == "zack:papierkorb") { Process.Start("explorer.exe", "shell:RecycleBinFolder"); return; }
             if (item.Windows.Count == 0)
             {

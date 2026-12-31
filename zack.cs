@@ -78,7 +78,7 @@ public partial class Zack : Window
         Cmd("next", Sprache.T("nächster titel"), "next skip weiter lied song"),
         Cmd("prev", Sprache.T("vorheriger titel"), "previous zurück lied song"),
         Cmd("skin", Sprache.T("mac-skin an / aus"), "skin dock leiste schreibtisch"),
-        Cmd("settings", Sprache.T("zack einstellungen"), "einstellungen settings optionen anpassen schrift farbe hintergrund hotkey"),
+        Cmd("settings", Sprache.T("zack einstellungen"), "einstellungen zack settings optionen anpassen schrift farbe hintergrund hotkey"),
         Cmd("umzug", Sprache.T("umzug: programme auf andere platte"), "umziehen verschieben auslagern platz speicher discord roblox laufwerk"),
         Cmd("wrapped", "pc wrapped", Sprache.T("wrapped rückblick statistik bildschirmzeit monat")),
         Cmd("focus", Sprache.T("fokus-modus an / aus"), "fokus focus konzentrieren abdunkeln dim"),

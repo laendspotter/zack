@@ -65,6 +65,7 @@ public partial class SettingsWindow : Window
 
         Tab("allgemein", "\uE713", General);
         Tab("aussehen", "\uE790", Looks);
+        Tab("anpassen", "\uE771", Customize);
         Tab("insel", "\uE7F4", IslandPage);
         Tab("ai", "\uE99A", AiPage);
         Tab("dock", "\uE71D", DockPage);
@@ -182,6 +183,47 @@ public partial class SettingsWindow : Window
         }
         mark();
         page.Children.Add(row);
+    }
+
+    // eine zeile: überschrift, auswahl, speichern und sofort anwenden
+    void Option(string head, string key, string fallback, Action apply, params string[] pairs)
+    {
+        Head(head);
+        var options = new string[pairs.Length / 2][];
+        for (int i = 0; i < options.Length; i++) options[i] = new[] { pairs[2 * i], pairs[2 * i + 1] };
+        Pick(options, Config.Get(key, fallback), v => { Config.Set(key, v); if (apply != null) apply(); return true; });
+    }
+
+    void Customize()
+    {
+        Action widgets = Widgets.Reload;
+        Head("downloads-ordner");
+        var path = new TextBlock { Text = Ordner.Downloads, Foreground = fg, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+        page.Children.Add(path);
+        Pick(new[] { new[] { "waehlen", "ordner wählen …" }, new[] { "standard", "wie in windows" } }, "", v =>
+        {
+            if (v == "waehlen")
+                using (var dialog = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = Ordner.Downloads })
+                {
+                    if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return false;
+                    Config.Set("downloads-ordner", dialog.SelectedPath);
+                }
+            else Config.Set("downloads-ordner", "");
+            path.Text = Ordner.Downloads;
+            return false;
+        });
+        Option("dateien im stapel", "stapel-anzahl", "6", null, "4", "4", "6", "6", "8", "8", "12", "12");
+        Option("form vom stapel", "stapel-bogen", "an", null, "an", "bogen", "aus", "gerade");
+        Option("widget-größe", "widget-groesse", "mittel", widgets, "klein", "klein", "mittel", "mittel", "gross", "groß");
+        Option("widget-ecken", "widget-ecken", "rund", widgets, "eckig", "eckig", "rund", "rund", "kreis", "sehr rund");
+        Option("widget-hintergrund", "widget-deckkraft", "mittel", widgets, "leicht", "durchsichtig", "mittel", "mittel", "dunkel", "dunkel");
+        Option("widgets festhalten", "widget-fest", "aus", null, "aus", "verschiebbar", "an", "fest");
+        Option("uhr: zifferblatt", "uhr-blatt", "hell", widgets, "hell", "hell", "dunkel", "dunkel");
+        Option("uhr: sekundenzeiger", "uhr-sekunden", "gleiten", widgets, "gleiten", "gleiten", "ticken", "ticken", "aus", "aus");
+        Option("fokus-modus: wie dunkel", "fokus-staerke", "150", () => { if (Fokus.On) { Fokus.Toggle(); Fokus.Toggle(); } }, "90", "leicht", "150", "mittel", "210", "stark");
+        Option("screenshot-vorschau: wo", "schnappschuss-seite", "rechts", null, "links", "unten links", "rechts", "unten rechts");
+        Option("screenshot-vorschau: wie groß", "schnappschuss-groesse", "mittel", null, "klein", "klein", "mittel", "mittel", "gross", "groß");
+        Option("screenshot-vorschau: wie lange", "schnappschuss-dauer", "6", null, "3", "3 s", "6", "6 s", "12", "12 s", "0", "bleibt");
     }
 
     void General()

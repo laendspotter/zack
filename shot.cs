@@ -80,9 +80,12 @@ public static class Schnappschuss
     static void Show(BitmapSource image, string file)
     {
         if (shown != null) shown.Close();
-        double scale = Math.Min(230.0 / image.PixelWidth, 160.0 / image.PixelHeight);
+        double size = Config.Get("schnappschuss-groesse", "mittel") == "klein" ? 0.7 : Config.Get("schnappschuss-groesse", "mittel") == "gross" ? 1.4 : 1;
+        bool left = Config.Get("schnappschuss-seite", "rechts") == "links";
+        int seconds = int.Parse(Config.Get("schnappschuss-dauer", "6"));
+        double scale = size * Math.Min(230.0 / image.PixelWidth, 160.0 / image.PixelHeight);
         double width = Math.Max(90, image.PixelWidth * scale), height = Math.Max(60, image.PixelHeight * scale);
-        var move = new TranslateTransform(width + 60, 0);
+        var move = new TranslateTransform(left ? -width - 60 : width + 60, 0);
         var card = new Border
         {
             Width = width + 8, Height = height + 8, Margin = new Thickness(18), CornerRadius = new CornerRadius(12), Padding = new Thickness(4),
@@ -133,7 +136,7 @@ public static class Schnappschuss
         w.SizeChanged += delegate
         {
             var area = SystemParameters.WorkArea;
-            w.Left = area.Right - w.ActualWidth;
+            w.Left = left ? area.Left : area.Right - w.ActualWidth;
             w.Top = area.Bottom - w.ActualHeight;
         };
         w.SourceInitialized += delegate
@@ -141,11 +144,11 @@ public static class Schnappschuss
             var h = new WindowInteropHelper(w).Handle;
             Native.SetWindowLong(h, -20, Native.GetWindowLong(h, -20) | 0x80 | 0x08000000);
         };
-        var leave = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        var leave = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds == 0 ? 3600 : seconds) };
         Action away = () =>
         {
             leave.Stop();
-            Feder.Set(move, TranslateTransform.XProperty, width + 60);
+            Feder.Set(move, TranslateTransform.XProperty, left ? -width - 60 : width + 60);
             var close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
             close.Tick += delegate { close.Stop(); w.Close(); };
             close.Start();
@@ -163,7 +166,7 @@ public static class Schnappschuss
             var by = e.GetPosition(w) - from;
             if (by.Length < 12) return;
             down = false;
-            if (by.X > 0 && by.X > Math.Abs(by.Y) * 1.5) { away(); return; }
+            if ((left ? by.X < 0 : by.X > 0) && Math.Abs(by.X) > Math.Abs(by.Y) * 1.5) { away(); return; }
             leave.Stop();
             var data = new DataObject(DataFormats.FileDrop, new[] { file });
             if (DragDrop.DoDragDrop(card, data, DragDropEffects.Copy) != DragDropEffects.None) away();
