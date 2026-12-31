@@ -21,7 +21,7 @@ public static class Sense
     {
         if (started) return;
         started = true;
-        new Thread(Loop) { IsBackground = true, Name = "fühler" }.Start();
+        new Thread(Loop) { IsBackground = true, Name = Sprache.T("fühler") }.Start();
     }
 
     static void Loop()

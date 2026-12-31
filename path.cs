@@ -1,4 +1,4 @@
-// eigener weg für den ladescreen: mit der maus zeichnen, der lichtpunkt fährt ihn ab und deckt dahinter auf
+﻿// eigener weg für den ladescreen: mit der maus zeichnen, der lichtpunkt fährt ihn ab und deckt dahinter auf
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -41,7 +41,7 @@ public static class IntroPath
 
     public static readonly string[][] Presets =
     {
-        new[] { "herz", "\u2661 herz" }, new[] { "welle", "welle" }, new[] { "zickzack", "zickzack" }, new[] { "spirale", "spirale" }, new[] { "stern", "stern" }, new[] { "mitte", "mittellinie" },
+        new[] { "herz", Sprache.T("\u2661 herz") }, new[] { "welle", "welle" }, new[] { "zickzack", "zickzack" }, new[] { "spirale", "spirale" }, new[] { "stern", "stern" }, new[] { "mitte", "mittellinie" },
     };
 
     // fertiger weg, in ein rechteck eingepasst
@@ -100,7 +100,7 @@ public static class IntroPath
         var rows = new StackPanel();
         var help = new Border { Background = new SolidColorBrush(Color.FromArgb(235, 24, 24, 30)), CornerRadius = new CornerRadius(18), Padding = new Thickness(18, 14, 18, 14), Child = rows, Cursor = Cursors.Arrow };
         help.MouseLeftButtonDown += (o, e) => e.Handled = true; // aufs menü klicken malt nicht
-        rows.Children.Add(new TextBlock { Text = "maustaste halten und malen, oder einen fertigen weg wählen\nenter = speichern + vorschau   \u00b7   entf = neu   \u00b7   esc = abbrechen", FontFamily = Mac.Ui, FontSize = 15, Foreground = Brushes.White, TextAlignment = TextAlignment.Center });
+        rows.Children.Add(new TextBlock { Text = Sprache.T("maustaste halten und malen, oder einen fertigen weg wählen\nenter = speichern + vorschau   \u00b7   entf = neu   \u00b7   esc = abbrechen"), FontFamily = Mac.Ui, FontSize = 15, Foreground = Brushes.White, TextAlignment = TextAlignment.Center });
         var main = WF.Screen.PrimaryScreen.Bounds;
         help.Width = 640;
         Canvas.SetLeft(help, (main.X - all.X + main.Width / 2.0) / s - 320);
@@ -112,7 +112,7 @@ public static class IntroPath
         var w = new Window
         {
             WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true,
-            AllowsTransparency = true, Background = Brushes.Transparent, Title = "zack pfad zeichnen", Content = lines,
+            AllowsTransparency = true, Background = Brushes.Transparent, Title = Sprache.T("zack pfad zeichnen"), Content = lines,
             WindowStartupLocation = WindowStartupLocation.Manual, Left = all.X / s, Top = all.Y / s, Width = all.Width / s, Height = all.Height / s,
         };
         Action<Point> add = p =>

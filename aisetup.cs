@@ -1,4 +1,4 @@
-// einstellungen → ai: claude, gpt & co einrichten. zack schreibt selber nichts in fremde configs,
+﻿// einstellungen → ai: claude, gpt & co einrichten. zack schreibt selber nichts in fremde configs,
 // man kopiert einen prompt und die ai richtet sich damit ein
 using System;
 using System.Windows;
@@ -67,25 +67,25 @@ public partial class SettingsWindow
         Toggle("ai-status in der insel", Parts.On("ki"), on => { Parts.Set("ki", on); hooks.PartsChanged(); });
 
         Head("einrichten");
-        Hint("prompt kopieren, bei der ai einfügen, abschicken. geht nur mit ais, die auf diesem pc befehle ausführen können (claude code, codex). die chatgpt-webseite kann das nicht.");
+        Hint(Sprache.T("prompt kopieren, bei der ai einfügen, abschicken. geht nur mit ais, die auf diesem pc befehle ausführen können (claude code, codex). die chatgpt-webseite kann das nicht."));
         var note = new TextBlock { Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
         Action<string> copy = prompt =>
         {
-            try { Clipboard.SetText(prompt); note.Text = "kopiert. jetzt bei der ai mit strg+v einfügen"; }
-            catch { note.Text = "zwischenablage ist grad belegt, klick nochmal"; }
+            try { Clipboard.SetText(prompt); note.Text = Sprache.T("kopiert. jetzt bei der ai mit strg+v einfügen"); }
+            catch { note.Text = Sprache.T("zwischenablage ist grad belegt, klick nochmal"); }
         };
-        Action("prompt für gpt / codex kopieren", () => copy(AiSetup.Gpt));
-        Action("prompt für claude code kopieren", () => copy(AiSetup.Claude));
-        Action("testmeldung mit ton zeigen", () => { hooks.TestAi(); note.Text = "guck nach oben in die insel"; });
+        Action(Sprache.T("prompt für gpt / codex kopieren"), () => copy(AiSetup.Gpt));
+        Action(Sprache.T("prompt für claude code kopieren"), () => copy(AiSetup.Claude));
+        Action(Sprache.T("testmeldung mit ton zeigen"), () => { hooks.TestAi(); note.Text = Sprache.T("guck nach oben in die insel"); });
         page.Children.Add(note);
 
-        Head("ton, wenn die ai dich braucht");
-        Pick(new[] { new[] { "piep", "sanfter gong" }, new[] { "gleich", "wie bei fertig" }, new[] { "aus", "aus" } }, Config.Get("frage-ton", "piep"), v => { Config.Set("frage-ton", v); Island.AskSound(); return true; });
-        Head("ton bei fertig");
+        Head(Sprache.T("ton, wenn die ai dich braucht"));
+        Pick(new[] { new[] { "piep", Sprache.T("sanfter gong") }, new[] { "gleich", Sprache.T("wie bei fertig") }, new[] { "aus", "aus" } }, Config.Get("frage-ton", "piep"), v => { Config.Set("frage-ton", v); Island.AskSound(); return true; });
+        Head(Sprache.T("ton bei fertig"));
         bool pack = System.IO.File.Exists(Island.XpNotify);
         var tones = new[] { new[] { "xp", "windows xp" }, new[] { "windows", "windows" }, new[] { "aus", "aus" } };
         Pick(pack ? tones : new[] { tones[1], tones[2] }, Config.Get("ai-ton", pack ? "xp" : "windows"), v => { Config.Set("ai-ton", v); Island.AiSound(); return true; });
         Head("anzeige");
-        Toggle("details unter dem fortschrittsbalken", Config.Get("ai-details", "an") == "an", on => Config.Set("ai-details", on ? "an" : "aus"));
+        Toggle(Sprache.T("details unter dem fortschrittsbalken"), Config.Get("ai-details", "an") == "an", on => Config.Set("ai-details", on ? "an" : "aus"));
     }
 }

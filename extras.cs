@@ -121,7 +121,7 @@ public partial class Island
         timerLeft.Foreground = Orange;
         timerLeft.VerticalAlignment = VerticalAlignment.Center;
         timerRuns.Children.Add(timerLeft);
-        timerRuns.Children.Add(Chip(Sprache.T("stopp"), delegate { timerEnd = null; RefreshExtras(); }));
+        timerRuns.Children.Add(Chip("stopp", delegate { timerEnd = null; RefreshExtras(); }));
         foreach (var row in new[] { timerStart, timerRuns })
         {
             row.HorizontalAlignment = HorizontalAlignment.Center;

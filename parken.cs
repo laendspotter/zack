@@ -1,4 +1,4 @@
-// fenster an der insel loslassen = geparkt. es wird nur minimiert (nie versteckt), damit nix verloren geht,
+﻿// fenster an der insel loslassen = geparkt. es wird nur minimiert (nie versteckt), damit nix verloren geht,
 // und kommt per klick in der karte rechts neben der insel an seinen alten platz zurück
 using System;
 using System.Collections.Generic;
@@ -98,10 +98,10 @@ public static class Parking
             var title = new StringBuilder(200);
             GetWindowText(h, title, 200);
             All.RemoveAll(i => i.Window == h);
-            All.Insert(0, new Item { Window = h, Title = title.Length == 0 ? "fenster" : title.ToString(), Place = place, At = DateTime.Now });
+            All.Insert(0, new Item { Window = h, Title = title.Length == 0 ? Sprache.T("fenster") : title.ToString(), Place = place, At = DateTime.Now });
             ShowWindow(h, 6);
             Wrapped.Count("geparkt");
-            if (Note != null) Note("fenster geparkt");
+            if (Note != null) Note(Sprache.T("fenster geparkt"));
         };
         later.Start();
     }

@@ -1,4 +1,4 @@
-// umzug: programm-ordner von c: auf eine andere platte schieben. am alten platz bleibt eine
+﻿// umzug: programm-ordner von c: auf eine andere platte schieben. am alten platz bleibt eine
 // verknüpfung (junction), die programme merken nix. steckt in zack und baut auch allein (L:\umzug)
 using System;
 using System.Collections.Generic;
@@ -22,9 +22,9 @@ public static class Umzug
     public static readonly string[][] Known =
     {
         new[] { "discord", @"%LOCALAPPDATA%\Discord" },
-        new[] { "discord (daten)", @"%APPDATA%\discord" },
+        new[] { Sprache.T("discord (daten)"), @"%APPDATA%\discord" },
         new[] { "roblox", @"%LOCALAPPDATA%\Roblox" },
-        new[] { "epic games launcher (daten)", @"%LOCALAPPDATA%\EpicGamesLauncher" },
+        new[] { Sprache.T("epic games launcher (daten)"), @"%LOCALAPPDATA%\EpicGamesLauncher" },
         new[] { "modrinth (minecraft)", @"%APPDATA%\ModrinthApp" },
         new[] { "minecraft", @"%APPDATA%\.minecraft" },
         new[] { "curseforge", @"%USERPROFILE%\curseforge" },
@@ -65,13 +65,13 @@ public static class Umzug
     // warum dieser ordner nicht geht, null = geht
     public static string Blocked(string source)
     {
-        if (source.StartsWith(@"\\") || source.Contains("%")) return "netzwerkpfade und pfade mit % gehen nicht";
-        if (Path.GetPathRoot(source).TrimEnd('\\').Length >= source.Length) return "ein ganzes laufwerk geht nicht";
-        if (!Directory.Exists(source)) return "den ordner gibts nicht";
-        if (IsLink(source)) return "ist schon eine verknüpfung (wahrscheinlich schon umgezogen)";
+        if (source.StartsWith(@"\\") || source.Contains("%")) return Sprache.T("netzwerkpfade und pfade mit % gehen nicht");
+        if (Path.GetPathRoot(source).TrimEnd('\\').Length >= source.Length) return Sprache.T("ein ganzes laufwerk geht nicht");
+        if (!Directory.Exists(source)) return Sprache.T("den ordner gibts nicht");
+        if (IsLink(source)) return Sprache.T("ist schon eine verknüpfung (wahrscheinlich schon umgezogen)");
 
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        if (Inside(source, windows)) return "am windows-ordner wird nix rumgeschoben";
+        if (Inside(source, windows)) return Sprache.T("am windows-ordner wird nix rumgeschoben");
         // diese ordner selbst (und alles darüber) bleiben, wo sie sind
         var keep = new[]
         {
@@ -82,10 +82,10 @@ public static class Umzug
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         keep.AddRange(new[] { Path.Combine(local, "Microsoft"), Path.Combine(local, "Packages"), Path.Combine(local, "Programs"), Path.Combine(local, "Temp"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft") });
-        if (keep.Any(k => Inside(k, source))) return "das ist ein systemordner. nimm den ordner vom einzelnen programm darin";
+        if (keep.Any(k => Inside(k, source))) return Sprache.T("das ist ein systemordner. nimm den ordner vom einzelnen programm darin");
         if (Inside(source, Path.Combine(local, "Packages")) || source.IndexOf(@"\WindowsApps", StringComparison.OrdinalIgnoreCase) >= 0)
-            return "store-apps verschiebt man in den windows-einstellungen, nicht hier";
-        if (Inside(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'), source)) return "darin läuft dieses tool selber";
+            return Sprache.T("store-apps verschiebt man in den windows-einstellungen, nicht hier");
+        if (Inside(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'), source)) return Sprache.T("darin läuft dieses tool selber");
         return null;
     }
 
@@ -116,7 +116,7 @@ public static class Umzug
             var rel = todo.Pop();
             Find data;
             var h = FindFirstFileW(@"\\?\" + root + rel + @"\*", out data);
-            if (h == new IntPtr(-1)) throw new IOException("kann nicht lesen: " + root + rel);
+            if (h == new IntPtr(-1)) throw new IOException(Sprache.T("kann nicht lesen: ") + root + rel);
             try
             {
                 do
@@ -158,11 +158,11 @@ public static class Umzug
     {
         int code = Run(Path.Combine(Environment.SystemDirectory, "robocopy.exe"),
             "\"" + from + "\" \"" + to + "\" /E /COPY:DAT /DCOPY:DAT /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP");
-        if (code >= 8) throw new IOException("kopieren ging schief (robocopy " + code + ")");
+        if (code >= 8) throw new IOException(Sprache.T("kopieren ging schief (robocopy ") + code + ")");
         var a = Walk(from, new List<string>());
         var b = Walk(to, new List<string>());
         long size;
-        if (a.Any(f => !b.TryGetValue(f.Key, out size) || size != f.Value)) throw new IOException("die kopie ist nicht vollständig");
+        if (a.Any(f => !b.TryGetValue(f.Key, out size) || size != f.Value)) throw new IOException(Sprache.T("die kopie ist nicht vollständig"));
     }
 
     static void Delete(string path)
@@ -204,7 +204,7 @@ public static class Umzug
             try { Directory.Move(from, to); return; }
             catch (Exception)
             {
-                if (i >= 5) throw new IOException("der ordner wird noch benutzt. programm komplett beenden (auch unten rechts) und nochmal");
+                if (i >= 5) throw new IOException(Sprache.T("der ordner wird noch benutzt. programm komplett beenden (auch unten rechts) und nochmal"));
                 Thread.Sleep(600);
             }
         }
@@ -215,7 +215,7 @@ public static class Umzug
         bool first;
         using (new Mutex(true, "zack-umzug", out first))
         {
-            if (!first) throw new InvalidOperationException("es läuft schon ein umzug");
+            if (!first) throw new InvalidOperationException(Sprache.T("es läuft schon ein umzug"));
             work();
         }
     }
@@ -231,33 +231,33 @@ public static class Umzug
             target = Full(target);
             var why = Blocked(source);
             if (why != null) throw new InvalidOperationException(why);
-            if (target.StartsWith(@"\\") || target.Contains("%")) throw new InvalidOperationException("ziel muss eine platte in diesem pc sein");
+            if (target.StartsWith(@"\\") || target.Contains("%")) throw new InvalidOperationException(Sprache.T("ziel muss eine platte in diesem pc sein"));
             var dest = Path.Combine(target, Path.GetFileName(source));
-            if (Inside(dest, source) || Inside(source, dest)) throw new InvalidOperationException("ziel und quelle liegen ineinander");
-            if (Directory.Exists(dest) || File.Exists(dest)) throw new InvalidOperationException("am ziel gibts schon: " + dest);
+            if (Inside(dest, source) || Inside(source, dest)) throw new InvalidOperationException(Sprache.T("ziel und quelle liegen ineinander"));
+            if (Directory.Exists(dest) || File.Exists(dest)) throw new InvalidOperationException(Sprache.T("am ziel gibts schon: ") + dest);
             var old = source + Alt;
-            if (Directory.Exists(old)) throw new InvalidOperationException("von einem abgebrochenen umzug liegt noch da: " + old);
+            if (Directory.Exists(old)) throw new InvalidOperationException(Sprache.T("von einem abgebrochenen umzug liegt noch da: ") + old);
 
-            step("schaue den ordner an …");
+            step(Sprache.T("schaue den ordner an …"));
             var links = new List<string>();
             long size = Walk(source, links).Values.Sum();
-            if (links.Count > 0) throw new InvalidOperationException("darin sind selber verknüpfungen, das wäre nicht sicher: " + links[0]);
+            if (links.Count > 0) throw new InvalidOperationException(Sprache.T("darin sind selber verknüpfungen, das wäre nicht sicher: ") + links[0]);
             var drive = new DriveInfo(Path.GetPathRoot(dest));
-            if (drive.DriveType == DriveType.Network) throw new InvalidOperationException("netzlaufwerke gehen nicht");
-            if (drive.AvailableFreeSpace < size + (200L << 20)) throw new InvalidOperationException("am ziel ist zu wenig platz (" + Nice(size) + " nötig)");
+            if (drive.DriveType == DriveType.Network) throw new InvalidOperationException(Sprache.T("netzlaufwerke gehen nicht"));
+            if (drive.AvailableFreeSpace < size + (200L << 20)) throw new InvalidOperationException(Sprache.T("am ziel ist zu wenig platz (") + Nice(size) + Sprache.T(" nötig)"));
 
-            step("beende das programm …");
+            step(Sprache.T("beende das programm …"));
             Stop(source);
             Rename(source, old); // klappt nur, wenn nix mehr darin offen ist
             bool linked = false;
             try
             {
-                step("kopiere " + Nice(size) + " …");
+                step(Sprache.T("kopiere ") + Nice(size) + " …");
                 Directory.CreateDirectory(target);
                 Copy(old, dest);
-                step("setze die verknüpfung …");
+                step(Sprache.T("setze die verknüpfung …"));
                 Run(Cmd, "/d /c mklink /J \"" + source + "\" \"" + dest + "\"");
-                if (!IsLink(source)) throw new IOException("verknüpfung ging nicht (das quell-laufwerk muss ntfs sein)");
+                if (!IsLink(source)) throw new IOException(Sprache.T("verknüpfung ging nicht (das quell-laufwerk muss ntfs sein)"));
                 linked = true;
                 Remember(source, dest);
             }
@@ -268,7 +268,7 @@ public static class Umzug
                 Rename(old, source);
                 throw;
             }
-            step("räume auf …");
+            step(Sprache.T("räume auf …"));
             Delete(old);
         });
     }
@@ -279,28 +279,28 @@ public static class Umzug
         {
             source = Full(source);
             var entry = Moved().FirstOrDefault(p => Same(p[0], source));
-            if (entry == null) throw new InvalidOperationException("der ordner steht nicht in der liste");
+            if (entry == null) throw new InvalidOperationException(Sprache.T("der ordner steht nicht in der liste"));
             var dest = entry[1];
-            if (!Directory.Exists(dest)) throw new InvalidOperationException("die dateien sind nicht da (platte dran?): " + dest);
-            if (Directory.Exists(source) && !IsLink(source)) throw new InvalidOperationException("am alten platz liegt wieder ein echter ordner (neu installiert?): " + source);
+            if (!Directory.Exists(dest)) throw new InvalidOperationException(Sprache.T("die dateien sind nicht da (platte dran?): ") + dest);
+            if (Directory.Exists(source) && !IsLink(source)) throw new InvalidOperationException(Sprache.T("am alten platz liegt wieder ein echter ordner (neu installiert?): ") + source);
             var fresh = source + Neu;
             if (Directory.Exists(fresh)) Delete(fresh);
             var drive = new DriveInfo(Path.GetPathRoot(source));
             var links = new List<string>();
             long size = Walk(dest, links).Values.Sum();
-            if (links.Count > 0) throw new InvalidOperationException("darin liegen inzwischen verknüpfungen, die gingen beim kopieren verloren: " + links[0]);
-            if (drive.AvailableFreeSpace < size + (200L << 20)) throw new InvalidOperationException("zu wenig platz zum zurückholen (" + Nice(size) + ")");
+            if (links.Count > 0) throw new InvalidOperationException(Sprache.T("darin liegen inzwischen verknüpfungen, die gingen beim kopieren verloren: ") + links[0]);
+            if (drive.AvailableFreeSpace < size + (200L << 20)) throw new InvalidOperationException(Sprache.T("zu wenig platz zum zurückholen (") + Nice(size) + ")");
 
-            step("beende das programm …");
+            step(Sprache.T("beende das programm …"));
             Stop(source);
             Stop(dest);
-            step("hole " + Nice(size) + " zurück …");
+            step(Sprache.T("hole ") + Nice(size) + Sprache.T(" zurück …"));
             try { Copy(dest, fresh); }
             catch (Exception) { if (Directory.Exists(fresh)) Delete(fresh); throw; }
             if (Directory.Exists(source)) Directory.Delete(source); // nur die verknüpfung, nicht der inhalt
             Rename(fresh, source);
             Remember(source, null);
-            step("räume auf …");
+            step(Sprache.T("räume auf …"));
             Delete(dest);
         });
     }
@@ -334,16 +334,16 @@ public class UmzugWindow : Window
 
         var page = new StackPanel { Margin = new Thickness(24, 18, 24, 18) };
         page.Children.Add(Text("umzug", 22, fg, true));
-        page.Children.Add(Text("schiebt programme auf eine andere platte. am alten platz bleibt eine verknüpfung, die programme merken nix.", 12.5, dim, false));
-        page.Children.Add(Head("1. was"));
+        page.Children.Add(Text(Sprache.T("schiebt programme auf eine andere platte. am alten platz bleibt eine verknüpfung, die programme merken nix."), 12.5, dim, false));
+        page.Children.Add(Head(Sprache.T("1. was")));
         page.Children.Add(apps);
-        page.Children.Add(Button("anderer ordner …", card, PickSource));
-        page.Children.Add(Head("2. wohin"));
+        page.Children.Add(Button(Sprache.T("anderer ordner …"), card, PickSource));
+        page.Children.Add(Head(Sprache.T("2. wohin")));
         targetText.Foreground = fg;
         targetText.FontSize = 13.5;
         targetText.Margin = new Thickness(0, 0, 0, 6);
         page.Children.Add(targetText);
-        page.Children.Add(Button("ziel wählen …", card, PickTarget));
+        page.Children.Add(Button(Sprache.T("ziel wählen …"), card, PickTarget));
         var go = Button("umziehen", accent, Start);
         go.Margin = new Thickness(0, 18, 0, 0);
         page.Children.Add(go);
@@ -351,7 +351,7 @@ public class UmzugWindow : Window
         status.TextWrapping = TextWrapping.Wrap;
         status.Margin = new Thickness(0, 8, 0, 0);
         page.Children.Add(status);
-        page.Children.Add(Head("schon umgezogen"));
+        page.Children.Add(Head(Sprache.T("schon umgezogen")));
         page.Children.Add(moved);
         Content = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
@@ -359,7 +359,7 @@ public class UmzugWindow : Window
         {
             if (!busy) return;
             e.Cancel = true; // mitten im kopieren nicht zumachen
-            status.Text = "erst fertig werden lassen";
+            status.Text = Sprache.T("erst fertig werden lassen");
         };
         Fill();
     }
@@ -388,7 +388,7 @@ public class UmzugWindow : Window
 
     void Fill()
     {
-        targetText.Text = target.Length == 0 ? "noch kein ziel" : target;
+        targetText.Text = target.Length == 0 ? Sprache.T("noch kein ziel") : target;
         apps.Children.Clear();
         var rows = Umzug.Known.Concat(extra).Select(k => new[] { k[0], Umzug.Full(k[1]) })
             .Where(k => Directory.Exists(k[1]) && !Umzug.IsLink(k[1])).ToList();
@@ -412,20 +412,20 @@ public class UmzugWindow : Window
                 Dispatcher.BeginInvoke((Action)(() => size.Text = s));
             });
         }
-        if (rows.Count == 0) apps.Children.Add(Text("nix bekanntes gefunden, nimm „anderer ordner“", 12.5, dim, false));
+        if (rows.Count == 0) apps.Children.Add(Text(Sprache.T("nix bekanntes gefunden, nimm „anderer ordner“"), 12.5, dim, false));
 
         moved.Children.Clear();
         foreach (var m in Umzug.Moved())
         {
             string source = m[0];
-            var back = Button("zurückholen", card, () => Work(new[] { source }, true));
+            var back = Button(Sprache.T("zurückholen"), card, () => Work(new[] { source }, true));
             var line = new DockPanel();
             DockPanel.SetDock(back, System.Windows.Controls.Dock.Right);
             line.Children.Add(back);
             line.Children.Add(Text(source + "\n→ " + m[1], 12, fg, false));
             moved.Children.Add(new Border { Margin = new Thickness(0, 0, 0, 8), Child = line });
         }
-        if (moved.Children.Count == 0) moved.Children.Add(Text("noch nix", 12.5, dim, false));
+        if (moved.Children.Count == 0) moved.Children.Add(Text(Sprache.T("noch nix"), 12.5, dim, false));
     }
 
     static string Browse(string title, string start)
@@ -436,7 +436,7 @@ public class UmzugWindow : Window
 
     void PickSource()
     {
-        var path = Browse("welchen ordner umziehen?", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        var path = Browse(Sprache.T("welchen ordner umziehen?"), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         if (path == null) return;
         path = Umzug.Full(path);
         var why = Umzug.Blocked(path);
@@ -450,7 +450,7 @@ public class UmzugWindow : Window
 
     void PickTarget()
     {
-        var path = Browse("wohin damit? der ordner vom programm kommt da rein", target);
+        var path = Browse(Sprache.T("wohin damit? der ordner vom programm kommt da rein"), target);
         if (path == null) return;
         target = path;
         Fill();
@@ -458,10 +458,10 @@ public class UmzugWindow : Window
 
     void Start()
     {
-        if (chosen.Count == 0) { status.Text = "erst oben was anhaken"; return; }
-        if (target.Length == 0) { status.Text = "erst ein ziel wählen"; return; }
+        if (chosen.Count == 0) { status.Text = Sprache.T("erst oben was anhaken"); return; }
+        if (target.Length == 0) { status.Text = Sprache.T("erst ein ziel wählen"); return; }
         var list = chosen.ToArray();
-        if (MessageBox.Show(this, "diese ordner nach " + target + " umziehen?\n\n" + string.Join("\n", list) + "\n\nlaufende programme daraus werden beendet.",
+        if (MessageBox.Show(this, Sprache.T("diese ordner nach ") + target + Sprache.T(" umziehen?\n\n") + string.Join("\n", list) + Sprache.T("\n\nlaufende programme daraus werden beendet."),
             "umzug", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
         Work(list, false);
     }
@@ -489,7 +489,7 @@ public class UmzugWindow : Window
                 busy = false;
                 chosen.Clear();
                 Fill();
-                status.Text = errors.Count == 0 ? "fertig ✓" : string.Join("\n", errors);
+                status.Text = errors.Count == 0 ? Sprache.T("fertig ✓") : string.Join("\n", errors);
             }));
         });
         thread.Start(); // kein hintergrund-thread: beim beenden läuft der umzug noch zu ende

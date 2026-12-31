@@ -528,7 +528,7 @@ public class MenuBar : SkinWindow
     public MenuBar(Skin skin, BitmapSource wall, WF.Screen screen) : base(1, Skin.BarH, screen)
     {
         this.skin = skin;
-        Title = "zack leiste";
+        Title = Sprache.T("zack leiste");
         Height = Skin.BarH;
         Top = screen.Bounds.Top / Skin.Scale();
         Guard.Keep(this, () => new Rect(screen.Bounds.Left / Skin.Scale(), screen.Bounds.Top / Skin.Scale(), screen.Bounds.Width / Skin.Scale(), Skin.BarH));
@@ -638,8 +638,8 @@ public class MenuBar : SkinWindow
             E("App Store …", () => Open("ms-windows-store:")),
             null,
             E("Ruhezustand", () => WF.Application.SetSuspendState(WF.PowerState.Suspend, false, false)),
-            E("Neustart …", () => { if (Mac.Sure("jetzt neu starten?")) Mac.Open("shutdown", "/r /t 0"); }),
-            E("Ausschalten …", () => { if (Mac.Sure("jetzt herunterfahren?")) Mac.Open("shutdown", "/s /t 0"); }),
+            E("Neustart …", () => { if (Mac.Sure(Sprache.T("jetzt neu starten?"))) Mac.Open("shutdown", "/r /t 0"); }),
+            E("Ausschalten …", () => { if (Mac.Sure(Sprache.T("jetzt herunterfahren?"))) Mac.Open("shutdown", "/s /t 0"); }),
             null,
             E("Bildschirm sperren", () => Mac.Open("rundll32.exe", "user32.dll,LockWorkStation")),
             null,
@@ -741,7 +741,7 @@ public class Dock : SkinWindow
     public Dock(Skin skin, BitmapSource wall) : base(3, Skin.DockReserve)
     {
         this.skin = skin;
-        Title = "zack dock";
+        Title = Sprache.T("zack dock");
         Height = Tall;
         Top = SystemParameters.PrimaryScreenHeight - Height;
         Guard.Keep(this, () =>
@@ -1070,7 +1070,7 @@ public class Dock : SkinWindow
         var m = new List<Tuple<string, Action>>();
         bool pin = pinned.Contains(item.Key, StringComparer.OrdinalIgnoreCase);
         if (item.Key.IndexOf('|') < 0)
-            m.Add(Mac.Entry(pin ? "Aus dem Dock entfernen" : "Im Dock behalten", () =>
+            m.Add(Mac.Entry(pin ? Sprache.T("Aus dem Dock entfernen") : Sprache.T("Im Dock behalten"), () =>
             {
                 if (pin) pinned.RemoveAll(p => string.Equals(p, item.Key, StringComparison.OrdinalIgnoreCase));
                 else pinned.Add(item.Key);

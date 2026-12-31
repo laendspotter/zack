@@ -1,4 +1,4 @@
-// die kleine insel: so schmal wie möglich, jedes ding (anruf, musik, ai, timer) macht sie ein stück breiter
+﻿// die kleine insel: so schmal wie möglich, jedes ding (anruf, musik, ai, timer) macht sie ein stück breiter
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -101,7 +101,7 @@ public partial class Island
         }
         // text nur, wenn sonst nix da ist. bei mehreren sachen reicht der ring
         var top = alone && shown.Count == 1 ? shown[0] : null;
-        aiPercent.Text = top == null ? "" : top.State == "fertig" ? "fertig" : top.State == "frage" ? "frage" : top.Progress >= 0 ? (int)Math.Round(top.Progress * 100) + " %" : "";
+        aiPercent.Text = top == null ? "" : top.State == "fertig" ? Sprache.T("fertig") : top.State == "frage" ? Sprache.T("frage") : top.Progress >= 0 ? (int)Math.Round(top.Progress * 100) + " %" : "";
         aiPercent.Foreground = top == null || top.State == "status" ? Gray(170) : AiColor(top);
     }
 

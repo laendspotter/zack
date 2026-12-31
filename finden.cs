@@ -1,4 +1,4 @@
-// dateisuche und zwischenablage-verlauf für die suche
+﻿// dateisuche und zwischenablage-verlauf für die suche
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -96,7 +96,7 @@ public static class Clips
     public static void Start()
     {
         if (window != null) return;
-        window = new HwndSource(new HwndSourceParameters("zack zwischenablage") { Width = 0, Height = 0, WindowStyle = 0 });
+        window = new HwndSource(new HwndSourceParameters(Sprache.T("zack zwischenablage")) { Width = 0, Height = 0, WindowStyle = 0 });
         window.AddHook(Hook);
         AddClipboardFormatListener(window.Handle);
     }

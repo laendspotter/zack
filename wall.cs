@@ -1,4 +1,4 @@
-// hintergründe: alle selbst gemalt. die animierten laufen in einem fenster hinter den desktop-symbolen
+﻿// hintergründe: alle selbst gemalt. die animierten laufen in einem fenster hinter den desktop-symbolen
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,9 +23,9 @@ public class Scene
 
     public static readonly string[][] All =
     {
-        new[] { "wellen", "wellen" }, new[] { "daemmerung", "dämmerung" }, new[] { "berge", "berge bei nacht" },
+        new[] { "wellen", "wellen" }, new[] { "daemmerung", Sprache.T("dämmerung") }, new[] { "berge", Sprache.T("berge bei nacht") },
         new[] { "ozean", "ozean" }, new[] { "grafit", "grafit" },
-        new[] { "polarlicht", "polarlicht (animiert)" }, new[] { "nebel", "farbnebel (animiert)" }, new[] { "schnee", "schneefall (animiert)" },
+        new[] { "polarlicht", Sprache.T("polarlicht (animiert)") }, new[] { "nebel", Sprache.T("farbnebel (animiert)") }, new[] { "schnee", Sprache.T("schneefall (animiert)") },
     };
 
     static readonly string file = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "hintergrund.txt");
@@ -374,7 +374,7 @@ public class LiveWall
         var all = WF.SystemInformation.VirtualScreen;
         // eigenes layered-fenster als halter: wpf wirft das flag bei seinen eigenen fenstern weg,
         // und ohne das zeichnet windows 11 hier nur das standbild
-        var host = CreateWindowEx(0x80000 | 0x08000000, "Static", "zack hintergrund", 0x40000000 | 0x10000000 | 0x02000000, // clipchildren: sonst malt "Static" grau übers bild
+        var host = CreateWindowEx(0x80000 | 0x08000000, "Static", Sprache.T("zack hintergrund"), 0x40000000 | 0x10000000 | 0x02000000, // clipchildren: sonst malt "Static" grau übers bild
             b.Left - all.Left, b.Top - all.Top, b.Width, b.Height, parent, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (host == IntPtr.Zero) return null;
         SetLayeredWindowAttributes(host, 0, 255, 2);

@@ -1,4 +1,4 @@
-// ladescreen beim start: deckt alles ab, bis zack fertig ist. dann wischt ein lichtstreifen
+﻿// ladescreen beim start: deckt alles ab, bis zack fertig ist. dann wischt ein lichtstreifen
 // 1. die leiste oben, 2. den hintergrund, 3. das dock frei. danach ton und willkommens-banner
 using System;
 using System.Collections.Generic;
@@ -139,7 +139,7 @@ public partial class Intro
         var w = new Window
         {
             WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true,
-            AllowsTransparency = transparent, Background = transparent ? Brushes.Transparent : Brushes.Black, Title = "zack ladescreen",
+            AllowsTransparency = transparent, Background = transparent ? Brushes.Transparent : Brushes.Black, Title = Sprache.T("zack ladescreen"),
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -32000, Top = -32000, Width = 100, Height = 100,
         };
         return w;
@@ -397,7 +397,7 @@ public partial class Intro
         // messwert zum nachprüfen, nur wenn die datei schon da ist
         var probe = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "intro-messen");
         if (File.Exists(probe))
-            try { File.WriteAllText(probe, frames + " bilder in " + total.ToString("0.00") + " s = " + (int)(frames / total) + " fps"); }
+            try { File.WriteAllText(probe, frames + Sprache.T(" bilder in ") + total.ToString("0.00") + " s = " + (int)(frames / total) + " fps"); }
             catch { }
         Close();
         if (Config.Get("intro-ton", "an") == "an") XpSounds.Welcome();

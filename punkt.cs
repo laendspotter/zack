@@ -1,4 +1,4 @@
-// statuspunkt wie am iphone: orange = mikro, grün = kamera.
+﻿// statuspunkt wie am iphone: orange = mikro, grün = kamera.
 // die registry (ConsentStore) pflegt windows nicht mehr, deshalb direkt fragen: mikro bei windows-audio, kamera bei media foundation.
 // bildschirmaufnahme verrät windows ohne adminrechte niemandem, deshalb gibts dafür keinen punkt
 using System;
@@ -96,7 +96,7 @@ public class StatusDots : Window
 
     public StatusDots()
     {
-        Title = "zack punkt";
+        Title = Sprache.T("zack punkt");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;

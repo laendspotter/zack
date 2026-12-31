@@ -85,7 +85,7 @@ public partial class Island : Window
 
     public Island()
     {
-        Title = "zack insel";
+        Title = Sprache.T("zack insel");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent; // durchsichtige pixel lassen klicks durch

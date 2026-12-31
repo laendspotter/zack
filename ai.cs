@@ -1,4 +1,4 @@
-// ai-zugang: claude, gpt & co reden über zackctl.exe mit dem laufenden zack.
+﻿// ai-zugang: claude, gpt & co reden über zackctl.exe mit dem laufenden zack.
 // status, progress und "fertig" landen in der insel. bewusst KEINE befehle wie herunterfahren
 using System;
 using System.Collections.Generic;
@@ -230,20 +230,20 @@ public partial class Island
         foreach (var t in sorted)
         {
             var task = t;
-            var row = new Grid { Height = RowHeight(t), Width = BigW - 2, Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = t.Choices == null ? "klick = wegräumen" : null };
+            var row = new Grid { Height = RowHeight(t), Width = BigW - 2, Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = t.Choices == null ? Sprache.T("klick = wegräumen") : null };
             Put(row, Logo(t.Who, 16), 15, 12);
             var head = new TextBlock();
             var partner = Partner(t.Who);
             Text(head, 11, 140, t.State == "fertig" ? BigW - 60 : partner == null ? BigW - 180 : BigW - 240);
             int minutes = (int)(DateTime.Now - t.Since).TotalMinutes;
-            head.Text = t.Who + (t.State == "frage" ? " · wartet auf dich" : t.State == "fertig" ? " · fertig" : "")
-                + (t.Stopped ? " · gestoppt" : "") + (notes.ContainsKey(t.Key) ? " · zuruf wartet" : "")
+            head.Text = t.Who + (t.State == "frage" ? Sprache.T(" · wartet auf dich") : t.State == "fertig" ? Sprache.T(" · fertig") : "")
+                + (t.Stopped ? Sprache.T(" · gestoppt") : "") + (notes.ContainsKey(t.Key) ? Sprache.T(" · zuruf wartet") : "")
                 + (minutes > 0 ? " · " + minutes + " min" : "") + (t.State == "status" && t.Progress >= 0 ? " · " + (int)Math.Round(t.Progress * 100) + " %" : "");
             Put(row, head, 38, 4);
             if (t.State != "fertig")
             {
-                if (partner != null) Put(row, Chip("→ " + partner, "aufgabe an " + partner + " weitergeben, " + task.Who + " stoppt", () => HandOver(task)), BigW - 190, 2);
-                Put(row, Chip("zuruf", "was reinrufen, kommt beim nächsten schritt an", () => { if (AskNote != null) AskNote(task.Key, task.Who); }), BigW - 130, 2);
+                if (partner != null) Put(row, Chip("→ " + partner, Sprache.T("aufgabe an ") + partner + Sprache.T(" weitergeben, ") + task.Who + Sprache.T(" stoppt"), () => HandOver(task)), BigW - 190, 2);
+                Put(row, Chip(Sprache.T("zuruf"), Sprache.T("was reinrufen, kommt beim nächsten schritt an"), () => { if (AskNote != null) AskNote(task.Key, task.Who); }), BigW - 130, 2);
                 Put(row, Chip(t.Stopped ? "weiter" : "stopp", t.Stopped ? "darf wieder tools benutzen" : "keine neuen tools mehr, bis du weiter sagst", () => Stop(task, !task.Stopped)), BigW - 70, 2);
             }
             var text = new TextBlock();
@@ -350,7 +350,7 @@ public partial class Island
         task.Reply = choice;
         task.Choices = null;
         task.State = "status";
-        task.Text = "antwort: " + choice;
+        task.Text = Sprache.T("antwort: ") + choice;
         task.Detail = "";
         task.Progress = -1;
         task.Manual = false;
@@ -699,14 +699,14 @@ public partial class Zack
             case "frage":
             {
                 if (text == "" && cmd == "status") return Fail("status braucht einen text");
-                if (text == "") text = cmd == "fertig" ? "fertig" : "braucht dich kurz";
+                if (text == "") text = cmd == "fertig" ? "fertig" : Sprache.T("braucht dich kurz");
                 double p;
                 if (!double.TryParse(Arg(args, "p"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out p)) p = -1;
                 var choices = cmd != "frage" ? null : Arg(args, "wahl").Split(',').Select(c => Short(c, 30)).Where(c => c != "").Distinct().ToArray();
                 if (choices != null && choices.Length == 0) choices = null;
                 if (choices != null && choices.Length > 4) return Fail("höchstens 4 antworten");
                 if (choices != null && (Demo.Running || !Parts.On("ki") || !island.IslandOn)) return Fail("insel ist grad nicht zu sehen, frag im chat");
-                if (Demo.Running) { var busy = Ok(); busy["hinweis"] = "demo läuft, meldung nicht angezeigt"; return busy; }
+                if (Demo.Running) { var busy = Ok(); busy["hinweis"] = Sprache.T("demo läuft, meldung nicht angezeigt"); return busy; }
                 int number = island.Report(key, who, cmd == "status" && Arg(args, "start") == "1" ? "start" : cmd, text, p < 0 ? -1 : Math.Min(100, p) / 100, Short(Arg(args, "info"), 160), Arg(args, "auto") == "1", choices);
                 var ok = Ok();
                 if (number > 0) ok["frage"] = number;

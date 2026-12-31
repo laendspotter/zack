@@ -1,4 +1,4 @@
-// leertaste auf einer datei (explorer oder desktop) = große vorschau, wie beim mac
+﻿// leertaste auf einer datei (explorer oder desktop) = große vorschau, wie beim mac
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -174,7 +174,7 @@ public class QuickLook
         frame.Children.Add(Glas.Edge(22, 7));
         var window = new Window
         {
-            Title = "zack vorschau", WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true,
+            Title = Sprache.T("zack vorschau"), WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true,
             SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterScreen, FontFamily = Mac.Ui, Content = frame
         };
         var zoom = new ScaleTransform(0.9, 0.9);

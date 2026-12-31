@@ -1,4 +1,4 @@
-// zwei ais auf einem pc: datei-ampel, staffelstab, fragen beim zocken und "musik leiser" als signal
+﻿// zwei ais auf einem pc: datei-ampel, staffelstab, fragen beim zocken und "musik leiser" als signal
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,7 +46,7 @@ public partial class Island
     {
         var t = FindTask(key);
         if (t == null) return;
-        t.Detail = "wartet: " + IOPath.GetFileName(file) + " ist bei " + holder;
+        t.Detail = Sprache.T("wartet: ") + IOPath.GetFileName(file) + Sprache.T(" ist bei ") + holder;
         var later = AiChanged();
     }
 
@@ -73,22 +73,22 @@ public partial class Island
     {
         Work w;
         if (!work.TryGetValue(from.Key, out w)) w = new Work();
-        var message = "staffelstab von " + from.Who + ": übernimm die aufgabe.\n"
-            + (w.Prompt != "" ? "auftrag: " + w.Prompt + "\n" : "")
-            + (w.Folder != "" ? "ordner: " + w.Folder + "\n" : "")
-            + (w.Files.Count > 0 ? "geänderte dateien:\n" + string.Join("\n", w.Files.ToArray()) + "\n" : "")
-            + "letzter stand: " + from.Text + (from.Detail != "" ? " (" + from.Detail + ")" : "") + "\n"
-            + "prüf die dateien selbst, bevor du weitermachst.";
+        var message = Sprache.T("staffelstab von ") + from.Who + Sprache.T(": übernimm die aufgabe.\n")
+            + (w.Prompt != "" ? Sprache.T("auftrag: ") + w.Prompt + "\n" : "")
+            + (w.Folder != "" ? Sprache.T("ordner: ") + w.Folder + "\n" : "")
+            + (w.Files.Count > 0 ? Sprache.T("geänderte dateien:\n") + string.Join("\n", w.Files.ToArray()) + "\n" : "")
+            + Sprache.T("letzter stand: ") + from.Text + (from.Detail != "" ? " (" + from.Detail + ")" : "") + "\n"
+            + Sprache.T("prüf die dateien selbst, bevor du weitermachst.");
         bool copied = true;
         try { Clipboard.SetText(message); }
         catch { copied = false; } // zwischenablage belegt
 
         bool toCodex = IsClaude(from.Who);
         var to = tasks.Where(t => t.State != "fertig" && (toCodex ? IsGpt(t.Who) : IsClaude(t.Who))).OrderByDescending(t => t.Seen).FirstOrDefault();
-        if (to == null && !copied) { from.Detail = "übergabe ging nicht, klick nochmal"; var again = AiChanged(); return; }
+        if (to == null && !copied) { from.Detail = Sprache.T("übergabe ging nicht, klick nochmal"); var again = AiChanged(); return; }
         Release(from.Key);
         if (to != null) SetNote(to.Key, message);
-        from.Detail = to != null ? "an " + to.Who + " übergeben" : "kopiert: bei " + Partner(from.Who) + " mit strg+v einfügen";
+        from.Detail = to != null ? "an " + to.Who + Sprache.T(" übergeben") : Sprache.T("kopiert: bei ") + Partner(from.Who) + Sprache.T(" mit strg+v einfügen");
         Stop(from, true); // nicht zu zweit an derselben sache
     }
 

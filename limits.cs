@@ -1,4 +1,4 @@
-// wie viel claude und codex noch übrig ist. gefragt werden nur die offiziellen programme, zack fasst keine logins an
+﻿// wie viel claude und codex noch übrig ist. gefragt werden nur die offiziellen programme, zack fasst keine logins an
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -63,14 +63,14 @@ public static class Limits
             int step = l.Used >= 95 ? 95 : l.Used >= 80 ? 80 : 0, before;
             warned.TryGetValue(l.Who + l.Span, out before);
             warned[l.Who + l.Span] = step;
-            if (step > before && Warn != null) Warn(l.Who + " " + l.Span + ": noch " + (100 - l.Used) + " %");
+            if (step > before && Warn != null) Warn(l.Who + " " + l.Span + Sprache.T(": noch ") + (100 - l.Used) + " %");
         }
     }
 
     // "claude 60 % · codex 88 %" = was beim knappsten fenster noch übrig ist
     public static string Line()
     {
-        return string.Join("   ·   ", All.GroupBy(l => l.Who).Select(g => g.Key + " " + (100 - g.Max(l => l.Used)) + " % übrig").ToArray());
+        return string.Join("   ·   ", All.GroupBy(l => l.Who).Select(g => g.Key + " " + (100 - g.Max(l => l.Used)) + Sprache.T(" % übrig")).ToArray());
     }
 
     static ProcessStartInfo Hidden(string file, string args)
@@ -139,7 +139,7 @@ public static class Limits
                         if (w.TryGetValue("resetsAt", out reset) && reset != null)
                         {
                             var at = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(Convert.ToDouble(reset)).ToLocalTime();
-                            l.Reset = "neu " + (at.Date == DateTime.Today ? at.ToString("HH:mm") : at.ToString("d.M. HH:mm"));
+                            l.Reset = Sprache.T("neu ") + (at.Date == DateTime.Today ? at.ToString("HH:mm") : at.ToString("d.M. HH:mm"));
                         }
                         found.Add(l);
                     }
@@ -196,7 +196,7 @@ public static class Limits
     static List<Limit> Claude()
     {
         var exe = FindClaude();
-        if (exe == null) { ClaudeNote = "claude code nicht gefunden"; return null; }
+        if (exe == null) { ClaudeNote = Sprache.T("claude code nicht gefunden"); return null; }
         // ohne hooks, sonst meldet sich die abfrage selber in der insel
         var info = Hidden(exe, "-p /usage --no-session-persistence --settings \"{\\\"disableAllHooks\\\":true}\"");
         using (var p = Process.Start(info))
@@ -208,8 +208,8 @@ public static class Limits
             var found = Parse(text);
             ClaudeNote = found.Count > 0 ? null
                 // ohne abo-login kommt nur eine leere kostenrechnung
-                : text.IndexOf("Not logged in", StringComparison.OrdinalIgnoreCase) >= 0 || text.Contains("Estimated cost") || text.Contains("Total cost") ? "claude: einmal im terminal anmelden"
-                : "claude: antwort nicht verstanden";
+                : text.IndexOf("Not logged in", StringComparison.OrdinalIgnoreCase) >= 0 || text.Contains("Estimated cost") || text.Contains("Total cost") ? Sprache.T("claude: einmal im terminal anmelden")
+                : Sprache.T("claude: antwort nicht verstanden");
             return found;
         }
     }
@@ -226,7 +226,7 @@ public static class Limits
                 Who = "claude",
                 Span = span == "session" ? "5 h" : span.Replace("week", "woche").Replace("all models", "alle"),
                 Used = Percent(double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)),
-                Reset = m.Groups[3].Success ? "neu " + German(m.Groups[3].Value.Trim()) : null,
+                Reset = m.Groups[3].Success ? Sprache.T("neu ") + German(m.Groups[3].Value.Trim()) : null,
             });
         }
         return found;

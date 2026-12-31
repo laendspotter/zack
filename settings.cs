@@ -35,7 +35,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(Hooks hooks)
     {
         this.hooks = hooks;
-        Title = "zack einstellungen";
+        Title = Sprache.T("zack einstellungen");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -192,6 +192,8 @@ public partial class SettingsWindow : Window
         Head("sprache");
         Pick(new[] { new[] { "de", "deutsch" }, new[] { "en", "english" } }, Config.Get("sprache", "de"), key => { Config.Set("sprache", key); return true; });
         page.Children.Add(new TextBlock { Text = Sprache.T("gilt nach einem neustart von zack"), Foreground = dim, FontSize = 12 });
+        Head("aktive ecke unten rechts");
+        Pick(new[] { new[] { "aus", "aus" }, new[] { "fenster", "alle fenster" }, new[] { "desktop", "schreibtisch" } }, Config.Get("ecke", "aus"), key => { Config.Set("ecke", key); return true; });
         Head("suche öffnen mit");
         var note = new TextBlock { Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
         Pick(Hotkeys, Config.Get("hotkey", "alt"), key =>
@@ -235,12 +237,12 @@ public partial class SettingsWindow : Window
             BorderThickness = new Thickness(0), Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center,
         };
         var sample = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = Config.Accent, Margin = new Thickness(10, 0, 10, 0) };
-        var note = new TextBlock { Foreground = dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Text = "hex oder rgb, dann enter" };
+        var note = new TextBlock { Foreground = dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Text = Sprache.T("hex oder rgb, dann enter") };
         Action<Color> use = c =>
         {
             Config.SetAccent(c);
             input.Text = Config.Hex(c);
-            note.Text = "übernommen";
+            note.Text = Sprache.T("übernommen");
         };
         foreach (var hex in new[] { Config.Blue, "#BF5AF2", "#FF375F", "#FF453A", "#E8710A", "#C99700", "#28A745", "#6E727C" })
         {
@@ -253,7 +255,7 @@ public partial class SettingsWindow : Window
         Action typed = () =>
         {
             var c = Config.Parse(input.Text);
-            if (c == null) note.Text = "versteh ich nicht. z. b. #ff6600 oder 255, 102, 0";
+            if (c == null) note.Text = Sprache.T("versteh ich nicht. z. b. #ff6600 oder 255, 102, 0");
             else use(c.Value);
         };
         input.KeyDown += (o, e) => { if (e.Key == Key.Enter) { typed(); e.Handled = true; } };
@@ -348,25 +350,25 @@ public partial class SettingsWindow : Window
 
     void IntroPage()
     {
-        Toggle("ladescreen beim start (mit mac-skin)", Config.Get("intro", "an") == "an", on => Config.Set("intro", on ? "an" : "aus"));
+        Toggle(Sprache.T("ladescreen beim start (mit mac-skin)"), Config.Get("intro", "an") == "an", on => Config.Set("intro", on ? "an" : "aus"));
         Head("theme");
         Pick(IntroTheme.All.Select(t => new[] { t.Key, t.Name }).ToArray(), IntroTheme.Now.Key, v => { Config.Set("intro-stil", v); return true; });
-        Choice("art", "intro-weg", "streifen", "streifen", "3 streifen", "pfad", "mein pfad");
+        Choice("art", "intro-weg", "streifen", "streifen", Sprache.T("3 streifen"), "pfad", Sprache.T("mein pfad"));
         var paint = new Border { Height = 34, CornerRadius = new CornerRadius(10), Background = card, Cursor = Cursors.Hand,
             Child = new TextBlock { Text = Sprache.T("pfad zeichnen"), Foreground = fg, FontSize = 13.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
         Click(paint, () => hooks.DrawPath());
         page.Children.Add(paint);
-        Choice("farbe vom streifen", "intro-farbe", "akzent", "akzent", "akzentfarbe", "#FFFFFF", "weiß", "#0A84FF", "blau", "#BF5AF2", "lila", "#FF375F", "pink", "#FF9F0A", "orange", "#30D158", "grün");
-        page.Children.Add(new TextBlock { Text = "oder eigene farbe (hex oder rgb)", Foreground = dim, FontSize = 11.5, Margin = new Thickness(0, 2, 0, 3) });
+        Choice(Sprache.T("farbe vom streifen"), "intro-farbe", "akzent", "akzent", "akzentfarbe", "#FFFFFF", Sprache.T("weiß"), "#0A84FF", "blau", "#BF5AF2", "lila", "#FF375F", "pink", "#FF9F0A", "orange", "#30D158", Sprache.T("grün"));
+        page.Children.Add(new TextBlock { Text = Sprache.T("oder eigene farbe (hex oder rgb)"), Foreground = dim, FontSize = 11.5, Margin = new Thickness(0, 2, 0, 3) });
         Field("intro-farbe", "akzent");
-        Choice("bildrate (höchstens so viel, wie dein monitor kann)", "intro-fps", "144", "60", "60 fps", "90", "90", "120", "120", "144", "144");
-        Choice("tempo", "intro-tempo", "normal", "gemuetlich", "gemütlich", "normal", "normal", "flott", "flott");
-        Choice("breite vom streifen", "intro-breite", "normal", "schmal", "schmal", "normal", "normal", "breit", "breit");
+        Choice(Sprache.T("bildrate (höchstens so viel, wie dein monitor kann)"), "intro-fps", "144", "60", "60 fps", "90", "90", "120", "120", "144", "144");
+        Choice("tempo", "intro-tempo", "normal", "gemuetlich", Sprache.T("gemütlich"), "normal", "normal", "flott", "flott");
+        Choice(Sprache.T("breite vom streifen"), "intro-breite", "normal", "schmal", "schmal", "normal", "normal", "breit", "breit");
         Head("danach");
         Toggle("anmelde-ton", Config.Get("intro-ton", "an") == "an", on => Config.Set("intro-ton", on ? "an" : "aus"));
         Toggle("willkommens-banner", Config.Get("intro-banner", "an") == "an", on => Config.Set("intro-banner", on ? "an" : "aus"));
         Field("intro-text", global::Intro.Welcome);
-        Choice("banner bleibt", "intro-dauer", "4", "2", "2 s", "4", "4 s", "7", "7 s");
+        Choice(Sprache.T("banner bleibt"), "intro-dauer", "4", "2", "2 s", "4", "4 s", "7", "7 s");
 
         var go = new Border { Height = 34, CornerRadius = new CornerRadius(10), Background = Config.Accent, Cursor = Cursors.Hand, Margin = new Thickness(0, 14, 0, 0),
             Child = new TextBlock { Text = Sprache.T("vorschau abspielen"), Foreground = Brushes.White, FontSize = 13.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
@@ -414,7 +416,7 @@ public partial class SettingsWindow : Window
         page.Children.Add(grid);
         page.Children.Add(new TextBlock
         {
-            Text = "sichtbar mit mac-skin. animierte halten an, wenn der desktop verdeckt ist, brauchen sonst aber spürbar mehr leistung als standbilder.",
+            Text = Sprache.T("sichtbar mit mac-skin. animierte halten an, wenn der desktop verdeckt ist, brauchen sonst aber spürbar mehr leistung als standbilder."),
             Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
         });
     }

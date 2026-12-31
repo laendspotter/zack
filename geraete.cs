@@ -1,4 +1,4 @@
-// kurzer popup, wenn kopfhörer oder controller sich verbinden, mit akkustand wenn das gerät ihn verrät
+﻿// kurzer popup, wenn kopfhörer oder controller sich verbinden, mit akkustand wenn das gerät ihn verrät
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,7 +35,7 @@ public static class Devices
                         bool fresh = before != null && !before.ContainsKey(d.Key);
                         bool empty = d.Value >= 0 && d.Value <= 15 && low.Add(d.Key);
                         if ((fresh || empty) && Note != null)
-                            Note(d.Key + (d.Value >= 0 ? " · " + d.Value + " %" : " verbunden"));
+                            Note(d.Key + (d.Value >= 0 ? " · " + d.Value + " %" : Sprache.T(" verbunden")));
                         if (d.Value > 20) low.Remove(d.Key);
                     }
                     before = now;

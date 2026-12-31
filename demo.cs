@@ -1,4 +1,4 @@
-// demo-modus zum abfilmen: zack zeigt selber, was er kann. alles private ist zugedeckt,
+﻿// demo-modus zum abfilmen: zack zeigt selber, was er kann. alles private ist zugedeckt,
 // die insel zeigt nur erfundene sachen, echte anrufe, titel und ai-meldungen bleiben draußen
 using System;
 using System.Collections.Generic;
@@ -52,7 +52,7 @@ public partial class Zack
         var w = new Window
         {
             WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true,
-            AllowsTransparency = clickThrough, Background = back, Title = "zack demo",
+            AllowsTransparency = clickThrough, Background = back, Title = Sprache.T("zack demo"),
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -32000, Top = -32000, Width = 100, Height = 100,
         };
         var h = new WindowInteropHelper(w).EnsureHandle();
@@ -128,36 +128,36 @@ public partial class Zack
             island.Hide();
             island.DemoStart();
 
-            for (int i = 3; i > 0; i--) { say("aufnahme starten … " + i); await Pause(1000); }
+            for (int i = 3; i > 0; i--) { say(Sprache.T("aufnahme starten … ") + i); await Pause(1000); }
             await Reveal("neon");
             Demo.Hold = false;
             island.DemoStart();
-            say("das ist zack");
+            say(Sprache.T("das ist zack"));
             await Pause(2200);
 
-            say("musik in der insel");
-            island.DemoSong("zack theme", "die demo band");
+            say(Sprache.T("musik in der insel"));
+            island.DemoSong("zack theme", Sprache.T("die demo band"));
             await Pause(900);
             island.Expand(true);
-            say("mit liedtext zum mitsingen");
+            say(Sprache.T("mit liedtext zum mitsingen"));
             await Pause(5500);
             island.Expand(false);
             await Pause(500);
 
-            say("deine ai zeigt, was sie macht");
-            island.Report("demo/claude", "claude", "status", "lese dein projekt", 0.15);
+            say(Sprache.T("deine ai zeigt, was sie macht"));
+            island.Report("demo/claude", "claude", "status", Sprache.T("lese dein projekt"), 0.15);
             await Pause(1200);
-            island.Report("demo/gpt", "gpt", "status", "schreibe tests", -1);
+            island.Report("demo/gpt", "gpt", "status", Sprache.T("schreibe tests"), -1);
             await Pause(800);
             island.Expand(true);
-            foreach (var p in new[] { 0.4, 0.65, 0.9 }) { await Pause(700); island.Report("demo/claude", "claude", "status", "baue die app", p); }
+            foreach (var p in new[] { 0.4, 0.65, 0.9 }) { await Pause(700); island.Report("demo/claude", "claude", "status", Sprache.T("baue die app"), p); }
             await Pause(600);
-            island.Report("demo/claude", "claude", "fertig", "build ist durch", -1);
+            island.Report("demo/claude", "claude", "fertig", Sprache.T("build ist durch"), -1);
             await Pause(2200);
             island.Expand(false);
             island.DemoClear();
 
-            say("eine suche für alles");
+            say(Sprache.T("eine suche für alles"));
             Open();
             foreach (var word in new[] { "rech", "12*8" })
             {
@@ -171,7 +171,7 @@ public partial class Zack
 
             foreach (var theme in new[] { "weltraum", "ozean", "sunset" }) await Reveal(theme);
 
-            say("zack: launcher + mac-look für windows");
+            say(Sprache.T("zack: launcher + mac-look für windows"));
             await Pause(3500);
         }
         catch (OperationCanceledException) { }
@@ -230,7 +230,7 @@ public partial class Island
         Wake();
         SetTrack(title, by, true, 42, 180);
         var words = new Lyrics();
-        var lines = new[] { "alles geht auf zack", "die insel tanzt da oben mit", "ein klick und du bist da", "zack, zack, alles klar", "dein desktop, dein vibe", "und los geht die show" };
+        var lines = new[] { Sprache.T("alles geht auf zack"), Sprache.T("die insel tanzt da oben mit"), Sprache.T("ein klick und du bist da"), Sprache.T("zack, zack, alles klar"), Sprache.T("dein desktop, dein vibe"), Sprache.T("und los geht die show") };
         for (int i = 0; i < lines.Length; i++) { words.Lines.Add(lines[i]); words.Times.Add(41.5 + i * 1.3); }
         lyricsCache[title + "|" + by + "|180"] = words;
         LyricsSong(title, by, 180, 42, true);

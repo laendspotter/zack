@@ -1,4 +1,4 @@
-// kleine karte rechts neben der insel: geparkte dateien und downloads. rein- und rausziehen
+﻿// kleine karte rechts neben der insel: geparkte dateien und downloads. rein- und rausziehen
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,7 +38,7 @@ public class Shelf : Window
     public Shelf(Island island)
     {
         this.island = island;
-        Title = "zack ablage";
+        Title = Sprache.T("zack ablage");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -149,7 +149,7 @@ public class Shelf : Window
     // über localsend angekommen: bleibt länger stehen als ein download
     public void FromPhone(string path, string sender)
     {
-        Arrived(path, sender == "" ? "vom handy" : "von " + sender, 60);
+        Arrived(path, sender == "" ? Sprache.T("vom handy") : Sprache.T("von ") + sender, 60);
     }
 
     void Arrived(string path, string from, int seconds)
@@ -203,13 +203,13 @@ public class Shelf : Window
             rows.Children.Clear();
             foreach (var w in Parking.All.Take((int)MaxRows)) rows.Children.Add(WindowRow(w));
             foreach (var d in downs.Take((int)MaxRows))
-                rows.Children.Add(Row(d.Path, d.Running ? "lädt · " + Size(d.Size) : d.From ?? "download fertig", d.Running, delegate { downs.Remove(d); }));
+                rows.Children.Add(Row(d.Path, d.Running ? Sprache.T("lädt · ") + Size(d.Size) : d.From ?? Sprache.T("download fertig"), d.Running, delegate { downs.Remove(d); }));
             foreach (var p in parked.Take((int)MaxRows))
             {
                 var path = p;
-                rows.Children.Add(Row(path, "geparkt · ziehen oder klicken", false, delegate { parked.Remove(path); }));
+                rows.Children.Add(Row(path, Sprache.T("geparkt · ziehen oder klicken"), false, delegate { parked.Remove(path); }));
             }
-            if (items == 0) rows.Children.Add(new TextBlock { Text = "hier loslassen", Foreground = Brushes.White, FontSize = 13, Margin = new Thickness(0, 10, 0, 10), HorizontalAlignment = HorizontalAlignment.Center });
+            if (items == 0) rows.Children.Add(new TextBlock { Text = Sprache.T("hier loslassen"), Foreground = Brushes.White, FontSize = 13, Margin = new Thickness(0, 10, 0, 10), HorizontalAlignment = HorizontalAlignment.Center });
         }
         shown = state;
 
@@ -227,7 +227,7 @@ public class Shelf : Window
     {
         var text = new StackPanel { Margin = new Thickness(10, 4, 8, 4) };
         text.Children.Add(new TextBlock { Text = item.Title, Foreground = Brushes.White, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis });
-        text.Children.Add(new TextBlock { Text = "geparktes fenster · klicken", Foreground = new SolidColorBrush(Color.FromRgb(150, 150, 155)), FontSize = 11 });
+        text.Children.Add(new TextBlock { Text = Sprache.T("geparktes fenster · klicken"), Foreground = new SolidColorBrush(Color.FromRgb(150, 150, 155)), FontSize = 11 });
         var row = new Border { Child = text, Height = 40, CornerRadius = new CornerRadius(12), Background = Brushes.Transparent, Cursor = Cursors.Hand };
         row.MouseEnter += delegate { row.Background = new SolidColorBrush(Color.FromRgb(38, 38, 38)); };
         row.MouseLeave += delegate { row.Background = Brushes.Transparent; };
@@ -273,7 +273,7 @@ public class Shelf : Window
         };
         if (LocalSend.Exe != null && Parts.On("localsend"))
         {
-            row.ToolTip = "rechtsklick: mit localsend ans handy schicken";
+            row.ToolTip = Sprache.T("rechtsklick: mit localsend ans handy schicken");
             row.MouseRightButtonUp += delegate { LocalSend.Send(path); };
         }
         row.MouseLeftButtonUp += delegate

@@ -1,4 +1,4 @@
-// liedtexte unter der insel, von lrclib.net (freie datenbank, kein konto)
+﻿// liedtexte unter der insel, von lrclib.net (freie datenbank, kein konto)
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -245,13 +245,13 @@ public partial class Island
         Lyrics found;
         if (!lyricsCache.TryGetValue(key, out found))
         {
-            ShowLyrics(null, "text wird geladen …");
+            ShowLyrics(null, Sprache.T("text wird geladen …"));
             string title = songTitle, artist = songArtist;
             double duration = songDur;
             try { found = await Task.Run(() => Lyrics.Load(title, artist, duration)); }
             catch
             {
-                if (shownKey == key) ShowLyrics(null, "text grad nicht erreichbar");
+                if (shownKey == key) ShowLyrics(null, Sprache.T("text grad nicht erreichbar"));
                 return;
             }
             lyricsCache[key] = found;

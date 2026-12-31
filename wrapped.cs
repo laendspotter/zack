@@ -51,8 +51,19 @@ public static class Wrapped
     static void Save()
     {
         if (data == null) return;
-        try { File.WriteAllLines(FileFor(month), data.Select(p => p.Key + "=" + p.Value).ToArray()); }
-        catch { }
+        var file = FileFor(month);
+        var lines = data.Select(p => p.Key + "=" + p.Value).ToArray();
+        // nebenbei schreiben: eine schlafende festplatte hat sonst die ganze oberfläche eingefroren
+        System.Threading.ThreadPool.QueueUserWorkItem(delegate { Write(file, lines); });
+    }
+
+    static void Write(string file, string[] lines)
+    {
+        lock (German)
+        {
+            try { File.WriteAllLines(file, lines); }
+            catch { }
+        }
     }
 
     static void Add(string key, long n)
@@ -77,7 +88,7 @@ public static class Wrapped
             if (++ticks % (60 / Step) == 0) Save();
         };
         tick.Start();
-        Application.Current.Exit += delegate { Save(); };
+        Application.Current.Exit += delegate { if (data != null) Write(FileFor(month), data.Select(p => p.Key + "=" + p.Value).ToArray()); };
     }
 
     static void Sample(Island island)
@@ -146,7 +157,7 @@ public static class Wrapped
     public static void Show()
     {
         if (window != null) { window.Activate(); return; }
-        Save();
+        if (data != null) Write(FileFor(month), data.Select(p => p.Key + "=" + p.Value).ToArray());
         // im januar ist das neue jahr noch leer, dann das alte zeigen
         Open(DateTime.Now.Month == 1 ? false : DateTime.Now.Month == 12);
     }

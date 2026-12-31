@@ -210,7 +210,7 @@ public partial class SettingsWindow
     {
         finished = true;
         try { File.WriteAllText(Flag, ""); }
-        catch { MessageBox.Show("in diesen ordner darf zack nicht schreiben. pack ihn woanders hin, z. b. in deine dokumente.", "zack"); }
+        catch { MessageBox.Show(Sprache.T("in diesen ordner darf zack nicht schreiben. pack ihn woanders hin, z. b. in deine dokumente."), "zack"); }
         Config.Set("einfuehrung", Intro2.ToString());
     }
 

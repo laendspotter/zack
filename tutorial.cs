@@ -35,7 +35,7 @@ public partial class SettingsWindow
             Tip("app-name", "programm starten. strg + umschalt + enter startet als admin.");
             Tip("12*8", "rechnen, enter kopiert das ergebnis.");
             Tip("play, sperren, standby", "befehle. neu starten und herunterfahren brauchen zweimal enter.");
-            Tip("einstellungen", "öffnet alles zum anpassen.");
+            Tip(Sprache.T("einstellungen"), "öffnet alles zum anpassen.");
         });
         Add("die insel", "die insel oben", "drüberfahren klappt sie auf.", () =>
         {

@@ -74,17 +74,17 @@ public partial class Zack : Window
 
     static readonly Entry[] Commands =
     {
-        Cmd("toggle", "wiedergabe / pause", "play pause musik stopp"),
-        Cmd("next", "nächster titel", "next skip weiter lied song"),
-        Cmd("prev", "vorheriger titel", "previous zurück lied song"),
-        Cmd("skin", "mac-skin an / aus", "skin dock leiste schreibtisch"),
-        Cmd("settings", "zack einstellungen", "einstellungen settings optionen anpassen schrift farbe hintergrund hotkey"),
-        Cmd("umzug", "umzug: programme auf andere platte", "umziehen verschieben auslagern platz speicher discord roblox laufwerk"),
-        Cmd("wrapped", "pc wrapped", "wrapped rückblick statistik bildschirmzeit monat"),
-        Cmd("lock", "bildschirm sperren", "lock sperren"),
+        Cmd("toggle", Sprache.T("wiedergabe / pause"), "play pause musik stopp"),
+        Cmd("next", Sprache.T("nächster titel"), "next skip weiter lied song"),
+        Cmd("prev", Sprache.T("vorheriger titel"), "previous zurück lied song"),
+        Cmd("skin", Sprache.T("mac-skin an / aus"), "skin dock leiste schreibtisch"),
+        Cmd("settings", Sprache.T("zack einstellungen"), "einstellungen settings optionen anpassen schrift farbe hintergrund hotkey"),
+        Cmd("umzug", Sprache.T("umzug: programme auf andere platte"), "umziehen verschieben auslagern platz speicher discord roblox laufwerk"),
+        Cmd("wrapped", "pc wrapped", Sprache.T("wrapped rückblick statistik bildschirmzeit monat")),
+        Cmd("lock", Sprache.T("bildschirm sperren"), "lock sperren"),
         Cmd("sleep", "standby", "sleep schlafen energie sparen"),
-        Cmd("restart", "neu starten", "restart reboot neustart"),
-        Cmd("shutdown", "herunterfahren", "shutdown ausschalten aus"),
+        Cmd("restart", Sprache.T("neu starten"), "restart reboot neustart"),
+        Cmd("shutdown", Sprache.T("herunterfahren"), "shutdown ausschalten aus herunterfahren"),
     };
 
     static Entry Cmd(string id, string name, string words) { return new Entry { Kind = "cmd", Id = id, Name = name, Words = words }; }
@@ -319,7 +319,7 @@ public partial class Zack : Window
             string shown, copy;
             if (Calc.Try(raw, out shown, out copy)) hits.Insert(0, new Entry { Name = "= " + shown, Id = copy, Kind = "calc" });
             if (hits.Count >= MaxRows) hits.RemoveRange(MaxRows - 1, hits.Count - MaxRows + 1);
-            hits.Add(new Entry { Name = "im web suchen: " + raw, Id = raw, Kind = "web" });
+            hits.Add(new Entry { Name = Sprache.T("im web suchen: ") + raw, Id = raw, Kind = "web" });
         }
         selected = 0;
         confirm = null;
@@ -345,16 +345,16 @@ public partial class Zack : Window
     {
         var found = Clips.All.Where(c => c.ToLowerInvariant().Contains(q)).Take(MaxRows)
             .Select(c => new Entry { Kind = "clip", Id = c, Name = Regex.Replace(c.Length > 200 ? c.Substring(0, 200) : c, @"\s+", " ").Trim() }).ToList();
-        if (found.Count == 0) found.Add(new Entry { Kind = "limit", Id = "", Name = "noch nix kopiert seit zack läuft" });
+        if (found.Count == 0) found.Add(new Entry { Kind = "limit", Id = "", Name = Sprache.T("noch nix kopiert seit zack läuft") });
         return found;
     }
 
     static List<Entry> LimitHits()
     {
         Limits.Refresh();
-        var found = Limits.All.Select(l => new Entry { Kind = "limit", Id = "", Name = l.Who + " " + l.Span + ": noch " + (100 - l.Used) + " %" + (l.Reset == null ? "" : "   ·   " + l.Reset) }).ToList();
+        var found = Limits.All.Select(l => new Entry { Kind = "limit", Id = "", Name = l.Who + " " + l.Span + Sprache.T(": noch ") + (100 - l.Used) + " %" + (l.Reset == null ? "" : "   ·   " + l.Reset) }).ToList();
         if (Limits.ClaudeNote != null) found.Add(new Entry { Kind = "limit", Id = "", Name = Limits.ClaudeNote });
-        if (found.Count == 0) found.Add(new Entry { Kind = "limit", Id = "", Name = Parts.On("limits") ? "limits werden geholt, gleich nochmal" : "ai-limits sind in den einstellungen aus" });
+        if (found.Count == 0) found.Add(new Entry { Kind = "limit", Id = "", Name = Parts.On("limits") ? Sprache.T("limits werden geholt, gleich nochmal") : Sprache.T("ai-limits sind in den einstellungen aus") });
         return found.Take(MaxRows).ToList();
     }
 
@@ -387,7 +387,7 @@ public partial class Zack : Window
         double h = BarH;
         for (int i = 0; i < hits.Count; i++)
         {
-            string head = Home ? (i == 0 ? "Oft benutzt" : null) : i == 0 ? "Top-Treffer" : i == 1 ? "Weitere" : null;
+            string head = Home ? (i == 0 ? Sprache.T("Oft benutzt") : null) : i == 0 ? Sprache.T("Top-Treffer") : i == 1 ? Sprache.T("Weitere") : null;
             if (head != null)
             {
                 list.Children.Add(new TextBlock
@@ -426,7 +426,7 @@ public partial class Zack : Window
         var name = new TextBlock { Text = hit.Name, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(name, 1);
         g.Children.Add(name);
-        var hint = new TextBlock { Text = hit.Kind == "clip" ? "einfügen  ↵" : hit.Kind == "limit" ? "" : hit.Kind == "calc" ? "kopieren  ↵" : hit.Kind == "win" ? "wechseln  ↵" : hit.Kind == "note" ? "reinrufen  ↵" : hit.Kind != "cmd" ? "öffnen  ↵" : confirm == hit.Id ? "nochmal ↵ zum bestätigen" : "ausführen  ↵", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
+        var hint = new TextBlock { Text = hit.Kind == "clip" ? Sprache.T("einfügen  ↵") : hit.Kind == "limit" ? "" : hit.Kind == "calc" ? Sprache.T("kopieren  ↵") : hit.Kind == "win" ? Sprache.T("wechseln  ↵") : hit.Kind == "note" ? Sprache.T("reinrufen  ↵") : hit.Kind != "cmd" ? Sprache.T("öffnen  ↵") : confirm == hit.Id ? Sprache.T("nochmal ↵ zum bestätigen") : Sprache.T("ausführen  ↵"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
         Grid.SetColumn(hint, 2);
         g.Children.Add(hint);
 
@@ -693,7 +693,7 @@ public partial class Zack : Window
                 Start(hit, admin);
             }
         }
-        catch (Exception ex) { tray.ShowBalloonTip(3000, "zack", "ging nicht: " + ex.Message, WF.ToolTipIcon.Warning); }
+        catch (Exception ex) { tray.ShowBalloonTip(3000, "zack", Sprache.T("ging nicht: ") + ex.Message, WF.ToolTipIcon.Warning); }
     }
 
     void Start(Entry app, bool admin)
@@ -706,7 +706,7 @@ public partial class Zack : Window
             try { File.WriteAllLines(usageFile, usage.Select(p => p.Value + "\t" + p.Key).ToArray()); }
             catch (Exception ex) { Log(ex); }
         }
-        catch (Exception ex) { tray.ShowBalloonTip(3000, "zack", "ging nicht: " + ex.Message, WF.ToolTipIcon.Warning); }
+        catch (Exception ex) { tray.ShowBalloonTip(3000, "zack", Sprache.T("ging nicht: ") + ex.Message, WF.ToolTipIcon.Warning); }
     }
 
     void LoadUsage()
@@ -757,7 +757,7 @@ public partial class Zack : Window
         {
             skin.Abort();
             Log(ex);
-            tray.ShowBalloonTip(5000, "zack", "skin ging nicht: " + ex.Message, WF.ToolTipIcon.Warning);
+            tray.ShowBalloonTip(5000, "zack", Sprache.T("skin ging nicht: ") + ex.Message, WF.ToolTipIcon.Warning);
         }
         skinItem.Checked = skin.Active;
         island.Rest = 2; // ein bisschen luft zum oberen rand (die pille selbst hat nochmal 6)
@@ -890,7 +890,7 @@ public partial class Zack : Window
 
         Action rebuild = null; // bildschirm-umbau, wird weiter unten gesetzt
         var menu = new WF.ContextMenuStrip();
-        menu.Items.Add("öffnen (" + hotkey + ")", null, delegate { Open(); });
+        menu.Items.Add(Sprache.T("öffnen (") + hotkey + ")", null, delegate { Open(); });
         var auto = new WF.ToolStripMenuItem("mit windows starten");
         auto.Checked = IsAutoStart();
         auto.Click += delegate
@@ -907,7 +907,7 @@ public partial class Zack : Window
             if (show.Checked) File.Delete(islandOffFile); else File.WriteAllText(islandOffFile, "");
         };
         menu.Items.Add(show);
-        var inside = new WF.ToolStripMenuItem("in der insel");
+        var inside = new WF.ToolStripMenuItem(Sprache.T("in der insel"));
         foreach (var p in Parts.All)
         {
             var key = p[0];
@@ -933,15 +933,15 @@ public partial class Zack : Window
             {
                 Scene.Choice = key;
                 foreach (WF.ToolStripMenuItem other in walls.DropDownItems) other.Checked = (string)other.Tag == key;
-                if (!skin.Active) tray.ShowBalloonTip(3000, "zack", "den hintergrund siehst du mit eingeschaltetem mac-skin", WF.ToolTipIcon.None);
+                if (!skin.Active) tray.ShowBalloonTip(3000, "zack", Sprache.T("den hintergrund siehst du mit eingeschaltetem mac-skin"), WF.ToolTipIcon.None);
                 else if (rebuild != null) rebuild();
             };
             walls.DropDownItems.Add(item);
         }
         menu.Items.Add(walls);
-        menu.Items.Add("taskleiste kurz zeigen", null, delegate { skin.PeekTaskbar(); });
-        menu.Items.Add("demo für videos (esc stoppt)", null, delegate { StartDemo(); });
-        menu.Items.Add("apps neu einlesen", null, delegate { icons.Clear(); Icons.Forget(); Index(); });
+        menu.Items.Add(Sprache.T("taskleiste kurz zeigen"), null, delegate { skin.PeekTaskbar(); });
+        menu.Items.Add(Sprache.T("demo für videos (esc stoppt)"), null, delegate { StartDemo(); });
+        menu.Items.Add(Sprache.T("apps neu einlesen"), null, delegate { icons.Clear(); Icons.Forget(); Index(); });
         KeepOpen(menu, inside, walls);
         SettingsWindow settings = null;
         var hooks = new Hooks
@@ -963,7 +963,7 @@ public partial class Zack : Window
                 hotkey = SettingsWindow.Hotkeys.First(k => k[0] == used)[1];
                 Config.Set("hotkey", key);
                 tray.Text = "zack (" + hotkey + ")";
-                menu.Items[0].Text = "öffnen (" + hotkey + ")";
+                menu.Items[0].Text = Sprache.T("öffnen (") + hotkey + ")";
                 return true;
             },
             PartsChanged = () =>
@@ -972,7 +972,7 @@ public partial class Zack : Window
                 island.PartsChanged();
             },
             TimersChanged = () => island.TimerChips(),
-            TestAi = () => island.Report("test/ai", "gpt", "frage", "testmeldung von zack " + DateTime.Now.ToString("HH:mm:ss"), -1, "so sieht das aus, wenn eine ai dich braucht"),
+            TestAi = () => island.Report("test/ai", "gpt", "frage", Sprache.T("testmeldung von zack ") + DateTime.Now.ToString("HH:mm:ss"), -1, Sprache.T("so sieht das aus, wenn eine ai dich braucht")),
             Intro = PreviewIntro,
             Umzug = OpenUmzug,
             DrawPath = DrawPath,
@@ -1000,17 +1000,17 @@ public partial class Zack : Window
             }
             settings.Activate();
         };
-        menu.Items.Add("einstellungen …", null, delegate { openSettings(); });
-        menu.Items.Add("über zack", null, delegate
+        menu.Items.Add(Sprache.T("einstellungen …"), null, delegate { openSettings(); });
+        menu.Items.Add(Sprache.T("über zack"), null, delegate
         {
-            MessageBox.Show("zack " + typeof(Zack).Assembly.GetName().Version.ToString(3) + "\n\n" + hotkey + ": suche\nanleitung: LIESMICH.txt im zack-ordner", "zack");
+            MessageBox.Show("zack " + typeof(Zack).Assembly.GetName().Version.ToString(3) + "\n\n" + hotkey + Sprache.T(": suche\nanleitung: LIESMICH.txt im zack-ordner"), "zack");
         });
         menu.Items.Add("beenden", null, delegate { skin.Off(); Audio.UnmuteIfOurs(); tray.Visible = false; Application.Current.Shutdown(); });
 
         Mac.Style(menu);
         tray = new WF.NotifyIcon { Icon = MakeIcon(), Text = "zack (" + hotkey + ")", ContextMenuStrip = menu, Visible = true };
         tray.MouseClick += (o, a) => { if (a.Button == WF.MouseButtons.Left) Open(); };
-        tray.ShowBalloonTip(3000, "zack läuft", hotkey + " drücken", WF.ToolTipIcon.None);
+        tray.ShowBalloonTip(3000, Sprache.T("zack läuft"), hotkey + Sprache.T(" drücken"), WF.ToolTipIcon.None);
         Index();
         island.Enabled = !File.Exists(islandOffFile);
         island.Start();
@@ -1111,7 +1111,7 @@ public partial class Zack : Window
             Stall.Watch();
             if (!z.Setup())
             {
-                if (!z.hotkeys) MessageBox.Show("alt+leertaste und strg+leertaste sind beide schon belegt.", "zack");
+                if (!z.hotkeys) MessageBox.Show(Sprache.T("alt+leertaste und strg+leertaste sind beide schon belegt."), "zack");
                 return;
             }
             var wait = new Thread(delegate() { while (show.WaitOne()) z.Dispatcher.BeginInvoke((Action)z.Open); }) { IsBackground = true };

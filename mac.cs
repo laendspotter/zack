@@ -280,7 +280,7 @@ public class ControlCenter : Window
     public ControlCenter(Island island)
     {
         this.island = island;
-        Title = "zack kontrollzentrum";
+        Title = Sprache.T("zack kontrollzentrum");
         Guard.Keep(this);
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -621,7 +621,7 @@ public class Launchpad : Window
         this.apps = apps;
         this.icon = icon;
         this.run = run;
-        Title = "zack launchpad";
+        Title = Sprache.T("zack launchpad");
         Guard.Keep(this);
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -722,7 +722,7 @@ public class Launchpad : Window
             {
                 e.Handled = true;
                 menuOpen = true;
-                var menu = Mac.Menu(WF.Cursor.Position, Mac.Entry("Aus dem Launchpad entfernen", () =>
+                var menu = Mac.Menu(WF.Cursor.Position, Mac.Entry(Sprache.T("Aus dem Launchpad entfernen"), () =>
                 {
                     hidden.Add(entry.Id);
                     System.IO.File.WriteAllLines(HiddenFile, hidden.ToArray());
