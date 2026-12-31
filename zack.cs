@@ -321,6 +321,9 @@ public partial class Zack : Window
 
             string shown, copy;
             if (Calc.Try(raw, out shown, out copy)) hits.Insert(0, new Entry { Name = "= " + shown, Id = copy, Kind = "calc" });
+            var timer = System.Text.RegularExpressions.Regex.Match(q, @"^timer (\d{1,3})( ?m(in)?)?$");
+            if (timer.Success && int.Parse(timer.Groups[1].Value) > 0)
+                hits.Insert(0, new Entry { Name = Sprache.T("timer starten: ") + timer.Groups[1].Value + " min", Id = timer.Groups[1].Value, Kind = "timer" });
             DateTime at;
             string todo;
             if (Merker.Parse(raw, DateTime.Now, out at, out todo) && todo.Length > 0)
@@ -427,13 +430,13 @@ public partial class Zack : Window
         else
             g.Children.Add(new TextBlock
             {
-                Text = hit.Kind == "file" ? (Directory.Exists(hit.Id) ? "\uE8B7" : "\uE8A5") : hit.Kind == "clip" ? "\uE77F" : hit.Kind == "limit" ? "\uE9D9" : hit.Kind == "calc" ? "\uE8EF" : hit.Kind == "remind" ? "\uE823" : hit.Kind == "note" ? "\uE724" : hit.Kind == "web" ? "\uE774" : Glyph(hit.Id), FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                Text = hit.Kind == "file" ? (Directory.Exists(hit.Id) ? "\uE8B7" : "\uE8A5") : hit.Kind == "clip" ? "\uE77F" : hit.Kind == "limit" ? "\uE9D9" : hit.Kind == "calc" ? "\uE8EF" : hit.Kind == "remind" ? "\uE823" : hit.Kind == "timer" ? "\uE916" : hit.Kind == "note" ? "\uE724" : hit.Kind == "web" ? "\uE774" : Glyph(hit.Id), FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
                 FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
             });
         var name = new TextBlock { Text = hit.Name, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(name, 1);
         g.Children.Add(name);
-        var hint = new TextBlock { Text = hit.Kind == "clip" ? Sprache.T("einfügen  ↵") : hit.Kind == "limit" ? "" : hit.Kind == "calc" ? Sprache.T("kopieren  ↵") : hit.Kind == "remind" ? Sprache.T("anlegen  ↵") : hit.Kind == "win" ? Sprache.T("wechseln  ↵") : hit.Kind == "note" ? Sprache.T("reinrufen  ↵") : hit.Kind != "cmd" ? Sprache.T("öffnen  ↵") : confirm == hit.Id ? Sprache.T("nochmal ↵ zum bestätigen") : Sprache.T("ausführen  ↵"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
+        var hint = new TextBlock { Text = hit.Kind == "clip" ? Sprache.T("einfügen  ↵") : hit.Kind == "limit" ? "" : hit.Kind == "calc" ? Sprache.T("kopieren  ↵") : hit.Kind == "remind" ? Sprache.T("anlegen  ↵") : hit.Kind == "timer" ? Sprache.T("starten  ↵") : hit.Kind == "win" ? Sprache.T("wechseln  ↵") : hit.Kind == "note" ? Sprache.T("reinrufen  ↵") : hit.Kind != "cmd" ? Sprache.T("öffnen  ↵") : confirm == hit.Id ? Sprache.T("nochmal ↵ zum bestätigen") : Sprache.T("ausführen  ↵"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
         Grid.SetColumn(hint, 2);
         g.Children.Add(hint);
 
@@ -696,6 +699,7 @@ public partial class Zack : Window
         {
             if (hit.Kind == "calc") Clipboard.SetText(hit.Id);
             else if (hit.Kind == "remind") Merker.Add(hit.Id);
+            else if (hit.Kind == "timer") island.StartTimer(int.Parse(hit.Id));
             else if (hit.Kind == "clip") Clips.Paste(hit.Id, before);
             else if (hit.Kind == "file") Process.Start("explorer.exe", (admin ? "/select," : "") + "\"" + hit.Id + "\""); // strg+shift+enter = im ordner zeigen
             else if (hit.Kind == "cmd") RunCommand(hit.Id);

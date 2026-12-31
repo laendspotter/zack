@@ -155,6 +155,12 @@ public partial class Island
         extras.Start();
     }
 
+    public void StartTimer(int minutes)
+    {
+        timerEnd = DateTime.Now.AddMinutes(minutes);
+        RefreshExtras();
+    }
+
     public void TimerChips()
     {
         timerStart.Children.Clear();

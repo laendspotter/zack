@@ -1,4 +1,4 @@
-// rechner in der suche: + - * / ^ ( ), prozent ("20% von 80", "80+20%"), wurzel, pi und einheiten ("5 ft in m")
+﻿// rechner in der suche: + - * / ^ ( ), prozent ("20% von 80", "80+20%"), wurzel, pi und einheiten ("5 ft in m")
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -14,6 +14,8 @@ public static class Calc
         "daten:b=1,kb=1024,mb=1048576,gb=1073741824,tb=1099511627776",
         "volumen:ml=0.001,l=1,gal=3.785411784",
         "zeit:s=1,sek=1,min=60,h=3600,std=3600,tage=86400,wochen=604800",
+        "fläche:cm2=0.0001,m2=1,ha=10000,km2=1000000",
+        "leistung:w=1,kw=1000,ps=735.49875",
         "temperatur:c=1,°c=1,f=1,°f=1,k=1");
 
     static Dictionary<string, KeyValuePair<string, double>> Build(params string[] groups)
@@ -37,8 +39,9 @@ public static class Calc
         show = copy = null;
         if (input.Length > 200) return false;
         var q = input.Trim().ToLowerInvariant().Replace(',', '.');
+        if (Dates(q, DateTime.Today, out show)) { copy = show; return true; }
 
-        var conv = Regex.Match(q, @"^(.*?[\d)])\s*([^\d\s()+*^]+)\s+(?:in|to|nach|zu)\s+([^\d\s()+*^]+)$");
+        var conv = Regex.Match(q, @"^(.*?[\d)])\s*([^\d\s()+*^]+[23]?)\s+(?:in|to|nach|zu)\s+([^\d\s()+*^]+[23]?)$");
         if (conv.Success)
         {
             KeyValuePair<string, double> from, to;
@@ -59,6 +62,33 @@ public static class Calc
         if (!Eval(q, out result)) return false;
         show = copy = Format(result);
         return true;
+    }
+
+    // "tage bis 24.12", "days until 1.3.2027", "kw"
+    public static bool Dates(string q, DateTime today, out string show)
+    {
+        show = null;
+        if (q == "kw" || q == "kalenderwoche" || q == "week number")
+        {
+            var week = CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(today.AddDays(today.DayOfWeek >= DayOfWeek.Monday && today.DayOfWeek <= DayOfWeek.Wednesday ? 3 : 0), CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+            show = "kw " + week;
+            return true;
+        }
+        var until = Regex.Match(q, @"^(?:tage bis|wie lange bis|days until)\s+(\d{1,2})\.(\d{1,2})\.?(\d{4})?$");
+        if (!until.Success) return false;
+        int day = int.Parse(until.Groups[1].Value), month = int.Parse(until.Groups[2].Value);
+        int year = until.Groups[3].Success ? int.Parse(until.Groups[3].Value) : today.Year;
+        if (month < 1 || month > 12 || year < 1 || year > 9999 || day < 1) return false;
+        // ohne jahr das nächste mal; 29.2. gibts nur in schaltjahren
+        for (int tries = 0; tries < 9; tries++, year++)
+        {
+            if (day > DateTime.DaysInMonth(year, month)) { if (until.Groups[3].Success) return false; continue; }
+            var target = new DateTime(year, month, day);
+            if (target < today && !until.Groups[3].Success) continue;
+            show = (int)(target - today).TotalDays + " " + Sprache.T((target - today).TotalDays == 1 ? "tag" : "tage");
+            return true;
+        }
+        return false;
     }
 
     static double Temperature(double v, string from, string to)

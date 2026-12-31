@@ -477,6 +477,10 @@ public static class Sprache
             "im ordner", "show in folder",
             "öffnen", "open",
             "stick eingesteckt", "drive connected",
+            "tage", "days",
+            "timer starten: ", "start timer: ",
+            "starten  ↵", "start  ↵",
+            "tag", "day",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

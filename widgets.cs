@@ -361,12 +361,15 @@ public static class Widgets
     {
         var box = new StackPanel();
         content.Children.Add(box);
-        var drawn = DateTime.MinValue;
+        string drawn = null;
         Action draw = delegate
         {
             var today = DateTime.Today;
-            if (today == drawn) return;
-            drawn = today;
+            var busy = new HashSet<int>();
+            foreach (var i in Merker.All) if (i.When.Year == today.Year && i.When.Month == today.Month) busy.Add(i.When.Day);
+            var key = today.Day + ":" + string.Join(",", new List<int>(busy).ConvertAll(x => x.ToString()).ToArray());
+            if (key == drawn) return;
+            drawn = key;
             box.Children.Clear();
             var head = Text(today.ToString("MMMM", Culture).ToUpper(Culture), 11, 1, true);
             head.Foreground = new SolidColorBrush(Color.FromRgb(255, 105, 97));
@@ -378,7 +381,11 @@ public static class Widgets
             var first = new DateTime(today.Year, today.Month, 1);
             for (int i = 0; i < ((int)first.DayOfWeek + 6) % 7; i++) grid.Children.Add(Cell("", 0, false));
             for (int day = 1; day <= DateTime.DaysInMonth(today.Year, today.Month); day++)
-                grid.Children.Add(Cell(day.ToString(), 0.95, day == today.Day));
+            {
+                var cell = (Border)Cell(day.ToString(), 0.95, day == today.Day);
+                if (busy.Contains(day) && day != today.Day) { cell.BorderBrush = new SolidColorBrush(Color.FromRgb(255, 159, 10)); cell.BorderThickness = new Thickness(0, 0, 0, 2); }
+                grid.Children.Add(cell);
+            }
             box.Children.Add(grid);
         };
         draw();

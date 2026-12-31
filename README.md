@@ -11,6 +11,8 @@ ohne sdk, nur mit windows: `powershell -ExecutionPolicy Bypass -File build.ps1`,
 - dynamic island: music, calls, timer and what your ai is working on
 - search (alt+space), clipboard history, quick look (space in explorer)
 - mission control (ctrl+alt+up or hot corner), quick notes and reminders (ctrl+alt+n)
+- notification cards for finished downloads and plugged-in drives
+- search also does units, days until a date, calendar week, timers
 - desktop widgets: clock, calendar, music, activity rings, storage, note
 - screenshot preview with copy text and save
 - focus mode, window shelf, wrapped recap
