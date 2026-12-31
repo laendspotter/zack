@@ -388,6 +388,11 @@ public static class Sprache
             "kein text", "no text",
             "ging nicht", "failed",
             "gesichert ✓", "saved ✓",
+            "fotos", "photos",
+            "ordner wählen …", "choose folder …",
+            "alle neu anordnen", "tidy up all",
+            "widget entfernen", "remove widget",
+            "keine bilder", "no pictures",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

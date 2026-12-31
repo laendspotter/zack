@@ -21,7 +21,7 @@ public static class Widgets
     public static readonly string[][] Kinds =
     {
         new[] { "uhr", "uhr" }, new[] { "kalender", "kalender" }, new[] { "musik", "musik" },
-        new[] { "system", "system" }, new[] { "speicher", "speicher" }, new[] { "notiz", "notiz" },
+        new[] { "system", "system" }, new[] { "speicher", "speicher" }, new[] { "notiz", "notiz" }, new[] { "foto", "fotos" },
     };
 
     static readonly Dictionary<string, Window> open = new Dictionary<string, Window>();
@@ -29,7 +29,7 @@ public static class Widgets
     static readonly DispatcherTimer tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
     static Island island;
 
-    public static bool Shown(string id) { return Config.Get("widget-" + id, "an") == "an"; }
+    public static bool Shown(string id) { return Config.Get("widget-" + id, id == "foto" ? "aus" : "an") == "an"; } // fotos erst auf wunsch
 
     public static void Set(string id, bool on)
     {
@@ -105,8 +105,21 @@ public static class Widgets
             if (!down) return;
             down = false;
             piece.ReleaseMouseCapture();
-            if (moved) Config.Set("widget-" + id + "-pos", ((int)w.Left).ToString() + ";" + (int)w.Top);
+            if (moved)
+            {
+                Snap(w);
+                Config.Set("widget-" + id + "-pos", ((int)w.Left).ToString() + ";" + (int)w.Top);
+            }
             else if (click != null) click();
+        };
+        piece.MouseRightButtonUp += (o, e) =>
+        {
+            e.Handled = true;
+            var items = new List<Tuple<string, Action>>();
+            if (id == "foto") items.Add(Tuple.Create<string, Action>(Sprache.T("ordner wählen …"), PickFolder));
+            items.Add(Tuple.Create<string, Action>(Sprache.T("alle neu anordnen"), Arrange));
+            items.Add(Tuple.Create<string, Action>(Sprache.T("widget entfernen"), () => Set(id, false)));
+            Mac.Menu(WF.Cursor.Position, items.ToArray());
         };
         open[id] = w;
         w.Show();
@@ -119,6 +132,39 @@ public static class Widgets
         w.Foreground = Brushes.White;
         w.FontFamily = Mac.Ui;
     }
+
+    const int CellSize = Side + 2 * (Gap + 6);
+
+    // beim loslassen auf ein raster einrasten, das an der rechten oberen ecke hängt: so liegen alle bündig
+    static void Snap(Window w)
+    {
+        var area = SystemParameters.WorkArea;
+        if (w.Left + CellSize / 2 < area.Left || w.Left > area.Right || w.Top + CellSize / 2 < area.Top) return; // zweiter bildschirm: frei lassen
+        double right = area.Right - 8, top = area.Top + 36, half = CellSize / 2.0;
+        double x = right - CellSize - Math.Round((right - CellSize - w.Left) / half) * half;
+        double y = top + Math.Round((w.Top - top) / half) * half;
+        if (Math.Abs(x - w.Left) < 28) w.Left = x;
+        if (Math.Abs(y - w.Top) < 28) w.Top = y;
+    }
+
+    static void Arrange()
+    {
+        foreach (var k in Kinds) Config.Set("widget-" + k[0] + "-pos", "");
+        foreach (var pair in open) Place(pair.Value, pair.Key);
+    }
+
+    static void PickFolder()
+    {
+        using (var dialog = new WF.FolderBrowserDialog { SelectedPath = PhotoFolder })
+        {
+            if (dialog.ShowDialog() != WF.DialogResult.OK) return;
+            Config.Set("widget-foto-ordner", dialog.SelectedPath);
+        }
+        Set("foto", false);
+        Set("foto", true);
+    }
+
+    static string PhotoFolder { get { return Config.Get("widget-foto-ordner", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)); } }
 
     // gemerkter platz, sonst rechts oben in zwei spalten
     static void Place(Window w, string id)
@@ -164,6 +210,7 @@ public static class Widgets
         if (id == "musik") return Music(content);
         if (id == "system") return System(content);
         if (id == "speicher") return Disks(content);
+        if (id == "foto") return Photos(content);
         return Note(content);
     }
 
@@ -439,6 +486,72 @@ public static class Widgets
         draw();
         refresh["speicher"] = draw;
         return () => Start("ms-settings:storagesense");
+    }
+
+    static Action Photos(Grid content)
+    {
+        content.Margin = new Thickness(7);
+        var picture = new ImageBrush { Stretch = Stretch.UniformToFill };
+        var frame = new Border { CornerRadius = new CornerRadius(20), Background = picture };
+        var empty = Text(Sprache.T("keine bilder"), 12, 0.6, false);
+        empty.HorizontalAlignment = HorizontalAlignment.Center;
+        empty.VerticalAlignment = VerticalAlignment.Center;
+        content.Children.Add(frame);
+        content.Children.Add(empty);
+        var folder = PhotoFolder;
+        var files = new List<string>();
+        var random = new Random();
+        string current = null;
+        bool busy = false;
+        int wait = 0;
+        Action draw = delegate
+        {
+            if (wait-- > 0 || busy) return;
+            wait = 30;
+            busy = true;
+            var ui = content.Dispatcher;
+            // suchen und laden nebenbei: ein großer bilderordner auf einer festplatte darf nix einfrieren
+            global::System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                global::System.Windows.Media.Imaging.BitmapImage image = null;
+                string pick = null;
+                try
+                {
+                    if (files.Count == 0)
+                    {
+                        var found = new List<string>(Directory.GetFiles(folder));
+                        foreach (var sub in Directory.GetDirectories(folder))
+                            try { found.AddRange(Directory.GetFiles(sub)); }
+                            catch { }
+                        files.AddRange(found.FindAll(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)));
+                    }
+                    if (files.Count > 0)
+                    {
+                        pick = files[random.Next(files.Count)];
+                        image = new global::System.Windows.Media.Imaging.BitmapImage();
+                        image.BeginInit();
+                        image.CacheOption = global::System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                        image.DecodePixelHeight = 320;
+                        image.UriSource = new Uri(pick);
+                        image.EndInit();
+                        image.Freeze();
+                    }
+                }
+                catch { image = null; }
+                ui.BeginInvoke((Action)delegate
+                {
+                    busy = false;
+                    if (image == null) return;
+                    current = pick;
+                    picture.ImageSource = image;
+                    empty.Visibility = Visibility.Collapsed;
+                    Feder.FadeIn(frame);
+                });
+            });
+        };
+        draw();
+        refresh["foto"] = draw;
+        return () => { if (current != null) Start(current); };
     }
 
     static Action Note(Grid content)
