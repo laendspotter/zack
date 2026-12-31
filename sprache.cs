@@ -426,6 +426,15 @@ public static class Sprache
             "screenshot-vorschau: wie groß", "screenshot preview: size",
             "screenshot-vorschau: wie lange", "screenshot preview: duration",
             "bleibt", "stays",
+            "uhr in der leiste", "menu bar clock",
+            "sekunden in der leiste", "seconds in menu bar",
+            "datum in der leiste", "date in menu bar",
+            "dock-hintergrund", "dock background",
+            "unsichtbar", "invisible",
+            "normal", "normal",
+            "dock-ecken", "dock corners",
+            "alles zurücksetzen", "reset",
+            "anpassungen auf standard", "restore defaults",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

@@ -690,9 +690,22 @@ public class MenuBar : SkinWindow
         Mac.Menu(Below(), E("Suchen …", () => skin.Search()), E("Launchpad", () => skin.Launchpad()));
     }
 
+    // uhr in der leiste: 12/24 stunden, sekunden und datum frei wählbar
+    static string ClockText()
+    {
+        var now = DateTime.Now;
+        var culture = Sprache.En ? System.Globalization.CultureInfo.InvariantCulture : System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        bool half = Config.Get("leiste-stunden", Sprache.En ? "12" : "24") == "12";
+        string sec = Config.Get("leiste-sekunden", "aus") == "an" ? ":ss" : "";
+        string time = now.ToString(half ? "h:mm" + sec + " tt" : "HH:mm" + sec, System.Globalization.CultureInfo.InvariantCulture);
+        if (Config.Get("leiste-datum", "an") != "an") return time;
+        string date = Sprache.En ? now.ToString("ddd MMM d", culture) : now.ToString("ddd'.' d'.' MMM'.'", culture).Replace("..", ".");
+        return date + "  " + time;
+    }
+
     public void Refresh()
     {
-        clock.Text = Sprache.En ? DateTime.Now.ToString("ddd MMM d  h:mm tt", System.Globalization.CultureInfo.InvariantCulture) : DateTime.Now.ToString("ddd'.' d'.' MMM'.'  HH:mm").Replace("..", ".");
+        clock.Text = ClockText();
         var power = WF.SystemInformation.PowerStatus;
         battery.Text = power.BatteryChargeStatus.HasFlag(WF.BatteryChargeStatus.NoSystemBattery) || power.BatteryLifePercent > 1 ? "" : (int)(power.BatteryLifePercent * 100) + " %  ";
 
@@ -788,6 +801,12 @@ public class Dock : SkinWindow
         side.SetBinding(FrameworkElement.HorizontalAlignmentProperty, new System.Windows.Data.Binding("HorizontalAlignment") { Source = plate });
         side.SetBinding(FrameworkElement.VerticalAlignmentProperty, new System.Windows.Data.Binding("VerticalAlignment") { Source = plate });
         root.Children.Add(Glas.Part(side));
+        var backing = Config.Get("dock-hintergrund", "mittel");
+        plate.Opacity = backing == "aus" ? 0 : backing == "leicht" ? 0.45 : 1;
+        side.Opacity = plate.Opacity;
+        double corner = Config.Get("dock-ecken", "rund") == "eckig" ? 8 : Config.Get("dock-ecken", "rund") == "kreis" ? 36 : 20;
+        plate.CornerRadius = new CornerRadius(corner);
+        side.CornerRadius = new CornerRadius(corner + 2);
         root.Children.Add(plate);
         root.Children.Add(row);
         root.Children.Add(label);

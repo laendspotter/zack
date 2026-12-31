@@ -224,6 +224,22 @@ public partial class SettingsWindow : Window
         Option("screenshot-vorschau: wo", "schnappschuss-seite", "rechts", null, "links", "unten links", "rechts", "unten rechts");
         Option("screenshot-vorschau: wie groß", "schnappschuss-groesse", "mittel", null, "klein", "klein", "mittel", "mittel", "gross", "groß");
         Option("screenshot-vorschau: wie lange", "schnappschuss-dauer", "6", null, "3", "3 s", "6", "6 s", "12", "12 s", "0", "bleibt");
+        Action bar = hooks.WallChanged; // baut leiste und dock neu auf
+        Option("uhr in der leiste", "leiste-stunden", Sprache.En ? "12" : "24", bar, "24", "24 h", "12", "12 h");
+        Option("sekunden in der leiste", "leiste-sekunden", "aus", bar, "aus", "aus", "an", "an");
+        Option("datum in der leiste", "leiste-datum", "an", bar, "an", "an", "aus", "aus");
+        Option("dock-hintergrund", "dock-hintergrund", "mittel", bar, "aus", "unsichtbar", "leicht", "durchsichtig", "mittel", "normal");
+        Option("dock-ecken", "dock-ecken", "rund", bar, "eckig", "eckig", "rund", "rund", "kreis", "sehr rund");
+        Head("alles zurücksetzen");
+        Pick(new[] { new[] { "ja", "anpassungen auf standard" } }, "", v =>
+        {
+            foreach (var pair in new[] { "downloads-ordner=", "stapel-anzahl=6", "stapel-bogen=an", "widget-groesse=mittel", "widget-ecken=rund", "widget-deckkraft=mittel", "widget-fest=aus", "uhr-blatt=hell", "uhr-sekunden=gleiten", "fokus-staerke=150", "schnappschuss-seite=rechts", "schnappschuss-groesse=mittel", "schnappschuss-dauer=6", "leiste-stunden=" + (Sprache.En ? "12" : "24"), "leiste-sekunden=aus", "leiste-datum=an", "dock-hintergrund=mittel", "dock-ecken=rund" })
+                Config.Set(pair.Split('=')[0], pair.Split('=')[1]);
+            Widgets.Reload();
+            hooks.WallChanged();
+            Show("anpassen", Customize);
+            return false;
+        });
     }
 
     void General()
