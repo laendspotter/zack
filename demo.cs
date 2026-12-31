@@ -2,6 +2,7 @@
 // die insel zeigt nur erfundene sachen, echte anrufe, titel und ai-meldungen bleiben draußen
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -103,9 +104,16 @@ public partial class Zack
             caption = Layer(new D2(main.X + main.Width / 2 - (int)(320 * s), main.Y + (int)(main.Height * 0.68), (int)(640 * s), (int)(180 * s)), Brushes.Transparent, true);
             caption.Content = new Grid { Children = { glass } };
             demoCaption = caption;
+            // zeiten mitschreiben, damit man beim schneiden die szenen findet
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var marks = new List<string>();
+            var log = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "demo-zeiten.txt");
             Action<string> say = text =>
             {
                 label.Text = text;
+                marks.Add(clock.Elapsed.TotalSeconds.ToString("0.0") + " " + text);
+                try { File.WriteAllLines(log, marks); }
+                catch { } // nur fürs schneiden, die demo läuft auch ohne
                 caption.Show();
                 glass.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350)));
             };
@@ -132,46 +140,65 @@ public partial class Zack
             await Reveal("neon");
             Demo.Hold = false;
             island.DemoStart();
-            say(Sprache.T("das ist zack"));
+            say(Sprache.T("pov: dein windows ist jetzt n mac"));
             await Pause(2200);
 
-            say(Sprache.T("musik in der insel"));
+            say(Sprache.T("musik + lyrics, ganz oben"));
             island.DemoSong("zack theme", Sprache.T("die demo band"));
-            await Pause(900);
+            await Pause(700);
             island.Expand(true);
-            say(Sprache.T("mit liedtext zum mitsingen"));
-            await Pause(5500);
+            await Pause(4000);
             island.Expand(false);
+            island.DemoClear();
             await Pause(500);
 
-            say(Sprache.T("deine ai zeigt, was sie macht"));
-            island.Report("demo/claude", "claude", "status", Sprache.T("lese dein projekt"), 0.15);
-            await Pause(1200);
-            island.Report("demo/gpt", "gpt", "status", Sprache.T("schreibe tests"), -1);
-            await Pause(800);
+            say(Sprache.T("timer läuft nebenbei mit"));
+            island.DemoTimer(5);
             island.Expand(true);
-            foreach (var p in new[] { 0.4, 0.65, 0.9 }) { await Pause(700); island.Report("demo/claude", "claude", "status", Sprache.T("baue die app"), p); }
-            await Pause(600);
-            island.Report("demo/claude", "claude", "fertig", Sprache.T("build ist durch"), -1);
+            await Pause(2600);
+            island.Expand(false);
+            island.DemoTimer(0);
+            await Pause(400);
+
+            say(Sprache.T("deine ai arbeitet? du siehst es"));
+            island.Report("demo/claude", "claude", "status", Sprache.T("lese dein projekt"), 0.15);
+            await Pause(900);
+            island.Expand(true);
+            foreach (var p in new[] { 0.4, 0.65 }) { await Pause(700); island.Report("demo/claude", "claude", "status", Sprache.T("baue die app"), p); }
+            await Pause(700);
+            say(Sprache.T("und fragt dich direkt da oben"));
+            island.Report("demo/claude", "claude", "frage", Sprache.T("welche farbe?"), -1, "", false, new[] { Sprache.T("lila"), Sprache.T("blau") });
+            island.Expand(true);
+            await Pause(3200);
+            island.Report("demo/claude", "claude", "fertig", Sprache.T("lila. build ist durch"), -1);
             await Pause(2200);
             island.Expand(false);
             island.DemoClear();
 
+            say(Sprache.T("mitteilungen wie beim mac"));
+            Karte.Show("⬇ " + Sprache.T("download fertig"), "urlaubsfotos.zip", 4, Karte.Button(Sprache.T("öffnen"), null));
+            // in die mitte, sonst fehlt die karte im hochkant-ausschnitt
+            foreach (var card in Application.Current.Windows.OfType<Window>().Where(w => w.Title == "zack karte").ToList())
+                card.Left = (SystemParameters.PrimaryScreenWidth - card.ActualWidth) / 2;
+            await Pause(4500);
+
             say(Sprache.T("eine suche für alles"));
             Open();
-            foreach (var word in new[] { "rech", "12*8" })
+            foreach (var word in new[] { "20% von 80", "5 ft in m" })
             {
                 box.Clear();
-                await Pause(350);
-                for (int i = 1; i <= word.Length; i++) { box.Text = word.Substring(0, i); box.CaretIndex = i; await Pause(170); }
-                await Pause(1500);
+                await Pause(300);
+                for (int i = 1; i <= word.Length; i++) { box.Text = word.Substring(0, i); box.CaretIndex = i; await Pause(110); }
+                await Pause(1400);
             }
             Dismiss();
             await Pause(300);
 
+            say(Sprache.T("such dir deinen start aus"));
+            await Pause(1500);
             foreach (var theme in new[] { "weltraum", "ozean", "sunset" }) await Reveal(theme);
 
-            say(Sprache.T("zack: launcher + mac-look für windows"));
+            say(Sprache.T("kein abo. einfach zack."));
             await Pause(3500);
         }
         catch (OperationCanceledException) { }
@@ -182,6 +209,7 @@ public partial class Zack
             Demo.Theme = null;
             Demo.Hold = false;
             Dismiss();
+            island.DemoTimer(0);
             island.DemoStop(islandWas);
             foreach (var scene in scenes) scene.Stop();
             foreach (var sheet in sheets) sheet.Close();
@@ -216,6 +244,19 @@ public partial class Island
         Demo.Song = null;
         Enabled = true;
         Idle();
+    }
+
+    DateTime? parkedTimer;
+    bool demoTimer;
+
+    // minutes = 0: demo-timer weg, der echte läuft weiter
+    public void DemoTimer(int minutes)
+    {
+        if (minutes == 0 && !demoTimer) return;
+        if (!demoTimer) parkedTimer = timerEnd;
+        demoTimer = minutes > 0;
+        timerEnd = demoTimer ? DateTime.Now.AddMinutes(minutes) : parkedTimer;
+        RefreshExtras();
     }
 
     public void DemoSong(string title, string by)

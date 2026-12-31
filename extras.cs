@@ -69,8 +69,8 @@ public partial class Island
     float lastVolume = -1;
 
     bool HasInfo { get { return Parts.On("uhr") || Parts.On("datum") || Parts.On("akku"); } }
-    bool HasLimits { get { return Parts.On("limits") && Limits.All.Count > 0; } }
-    bool HasVitals { get { return Parts.On("vitals"); } }
+    bool HasLimits { get { return !Demo.Running && Parts.On("limits") && Limits.All.Count > 0; } }
+    bool HasVitals { get { return !Demo.Running && Parts.On("vitals"); } }
     bool HasPanel { get { return HasInfo || HasLimits || HasVitals || Parts.On("timer"); } }
     double PanelH { get { return (HasInfo ? 76 : 10) + (HasLimits ? 22 : 0) + (HasVitals ? 22 : 0) + (Parts.On("timer") ? 46 : 8); } }
     readonly TextBlock vitalsLine = new TextBlock();

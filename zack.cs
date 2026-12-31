@@ -349,7 +349,7 @@ public partial class Zack : Window
 
     static List<Entry> FileHits(string q, int count)
     {
-        return Files.Find(q, count).Select(f => new Entry { Kind = "file", Id = f.Path, Name = f.Name + "   " + Path.GetDirectoryName(f.Path) }).ToList();
+        return (Demo.Running ? new List<Files.Item>() : Files.Find(q, count)).Select(f => new Entry { Kind = "file", Id = f.Path, Name = f.Name + "   " + Path.GetDirectoryName(f.Path) }).ToList();
     }
 
     static List<Entry> ClipHits(string q)

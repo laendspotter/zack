@@ -736,6 +736,7 @@ public class MenuBar : SkinWindow
         var power = WF.SystemInformation.PowerStatus;
         battery.Text = power.BatteryChargeStatus.HasFlag(WF.BatteryChargeStatus.NoSystemBattery) || power.BatteryLifePercent > 1 ? "" : (int)(power.BatteryLifePercent * 100) + " %  ";
 
+        if (Demo.Running) { app.Text = "zack"; return; } // nicht verraten, was grad offen ist
         var h = Native.GetForegroundWindow();
         var exe = h == IntPtr.Zero ? null : Native.ExeOf(h);
         if (exe != null && !exe.EndsWith("zack.exe", StringComparison.OrdinalIgnoreCase) && !System.Text.RegularExpressions.Regex.IsMatch(exe, "(SearchHost|StartMenuExperienceHost|ShellExperienceHost|TextInputHost|LockApp)\\.exe$"))
