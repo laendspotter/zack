@@ -25,6 +25,13 @@ public static class Schnappschuss
     public static void Start()
     {
         seen = GetClipboardSequenceNumber();
+        // vorschau-kopien von früher wegräumen
+        try
+        {
+            foreach (var old in Directory.GetFiles(Path.Combine(Path.GetTempPath(), "zack-screenshots"), "*.png"))
+                if (File.GetLastWriteTime(old) < DateTime.Now.AddDays(-1)) File.Delete(old);
+        }
+        catch { } // ordner gibts noch nicht
         watch.Tick += delegate { Look(); };
         watch.Start();
     }

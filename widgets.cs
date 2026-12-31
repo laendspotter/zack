@@ -52,12 +52,17 @@ public static class Widgets
         foreach (var k in Kinds) if (Shown(k[0])) Open(k[0]);
     }
 
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+
     public static void Start(Island from)
     {
         island = from;
         foreach (var k in Kinds) if (Shown(k[0])) Open(k[0]);
         tick.Tick += delegate
         {
+            // explorer neu gestartet: mit dem schreibtisch sind auch die daran hängenden widgets weg
+            foreach (var w in open.Values)
+                if (!IsWindow(new WindowInteropHelper(w).Handle)) { Reload(); return; }
             foreach (var r in new List<Action>(refresh.Values)) r();
             foreach (var w in open.Values) Down(w);
         };
