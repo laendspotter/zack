@@ -7,7 +7,7 @@ ohne sdk, nur mit windows: `powershell -ExecutionPolicy Bypass -File build.ps1`,
 
 ## features
 
-- mac skin: menu bar, dock with magnification and downloads fan, launchpad, control center, hot corner
+- mac skin: menu bar, dock with magnification and downloads fan, launchpad, control center
 - dynamic island: music, calls, timer and what your ai is working on
 - search (alt+space), clipboard history, quick look (space in explorer)
 - desktop widgets: clock, calendar, music, activity rings, storage, note

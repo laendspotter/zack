@@ -364,7 +364,7 @@ public static class Sprache
             "woche", "week",
             "zuruf", "note",
             "weiter", "continue",
-            "aktive ecke unten rechts", "hot corner bottom right", "alle fenster", "all windows", "schreibtisch", "desktop", "Top-Treffer", "Top hit", "Weitere", "More", "herunterfahren", "shut down",
+            "alle fenster", "all windows", "schreibtisch", "desktop", "Top-Treffer", "Top hit", "Weitere", "More", "herunterfahren", "shut down",
             "uhr", "clock",
             "kalender", "calendar",
             "speicher", "storage",
@@ -452,9 +452,6 @@ public static class Sprache
             "viel", "lots",
             "sperren", "lock",
             "fokus", "focus",
-            "aktive ecke unten links", "hot corner bottom left",
-            "aktive ecke oben rechts", "hot corner top right",
-            "aktive ecke oben links", "hot corner top left",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

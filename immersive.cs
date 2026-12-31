@@ -93,32 +93,6 @@ public partial class Skin
         return covered;
     }
 
-    // aktive ecken wie beim mac: kurz in der ecke bleiben. erst wieder, wenn die maus weg war
-    DateTime cornerSince = DateTime.MaxValue;
-    bool cornerDone;
-
-    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
-    [DllImport("user32.dll")] static extern bool LockWorkStation();
-
-    void Corner(CURSOR c, bool allowed, DateTime now)
-    {
-        var b = WF.Screen.PrimaryScreen.Bounds;
-        bool left = c.x <= b.Left + 1, right = c.x >= b.Right - 2, top = c.y <= b.Top + 1, bottom = c.y >= b.Bottom - 2;
-        var key = right && bottom ? "ecke" : left && bottom ? "ecke-ul" : right && top ? "ecke-or" : left && top ? "ecke-ol" : null;
-        var what = key == null ? "aus" : Config.Get(key, "aus");
-        if (what == "aus" || !allowed) { cornerSince = DateTime.MaxValue; cornerDone = false; return; }
-        if (cornerSince == DateTime.MaxValue) cornerSince = now;
-        if (cornerDone || (now - cornerSince).TotalMilliseconds < 250) return;
-        cornerDone = true;
-        if (what == "sperren") { LockWorkStation(); return; }
-        if (what == "fokus") { Fokus.Toggle(); return; }
-        byte vk = what == "fenster" ? (byte)0x09 : (byte)0x44; // win+tab oder win+d
-        keybd_event(0x5B, 0, 0, IntPtr.Zero);
-        keybd_event(vk, 0, 0, IntPtr.Zero);
-        keybd_event(vk, 0, 2, IntPtr.Zero);
-        keybd_event(0x5B, 0, 2, IntPtr.Zero);
-    }
-
     public void RaiseDock()
     {
         Native.SetWindowPos(new System.Windows.Interop.WindowInteropHelper(dock).Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
@@ -136,7 +110,6 @@ public partial class Skin
         bool launchpad = LaunchpadShown != null && LaunchpadShown();
 
         bool button = MouseButton();
-        Corner(c, visibleCursor && !button && !game, now);
 
         WF.Screen dockOn = null; // an wessen unterkante die maus grad das dock holt
         bool primaryCovered = false;

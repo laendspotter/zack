@@ -259,10 +259,6 @@ public partial class SettingsWindow : Window
         Toggle("zack selbst updaten", Config.Get("auto-update", "an") == "an", on => Config.Set("auto-update", on ? "an" : "aus"));
         Head("widgets");
         foreach (var k in Widgets.Kinds) { var id = k[0]; Toggle(k[1], Widgets.Shown(id), on => Widgets.Set(id, on)); }
-        Option("aktive ecke unten rechts", "ecke", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
-        Option("aktive ecke unten links", "ecke-ul", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
-        Option("aktive ecke oben rechts", "ecke-or", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
-        Option("aktive ecke oben links", "ecke-ol", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
         Head("suche öffnen mit");
         var note = new TextBlock { Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
         Pick(Hotkeys, Config.Get("hotkey", "alt"), key =>
