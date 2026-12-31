@@ -382,6 +382,12 @@ public static class Sprache
             "widgets", "widgets",
             "system", "system",
             "vorschau nach screenshots", "preview after screenshots",
+            "text kopieren", "copy text",
+            "sichern", "save",
+            "kopiert ✓", "copied ✓",
+            "kein text", "no text",
+            "ging nicht", "failed",
+            "gesichert ✓", "saved ✓",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

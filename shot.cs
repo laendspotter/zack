@@ -1,4 +1,4 @@
-// screenshot-vorschau wie am mac: schwebt kurz unten rechts. klick öffnet, ziehen nimmt die datei mit, nach rechts wischen wirft sie weg
+﻿// screenshot-vorschau wie am mac: schwebt kurz unten rechts. klick öffnet, ziehen nimmt die datei mit, nach rechts wischen wirft sie weg
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -68,6 +68,15 @@ public static class Schnappschuss
         catch { } // zwischenablage gerade belegt: dann halt keine vorschau
     }
 
+    static Border Button(string name, out TextBlock label)
+    {
+        label = new TextBlock { Text = name, FontSize = 11, Foreground = Brushes.White, FontFamily = Mac.Ui };
+        var b = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 3, 9, 4), Margin = new Thickness(3, 0, 3, 0), Background = new SolidColorBrush(Color.FromArgb(215, 30, 30, 34)), Child = label };
+        // ein knopf ist weder klick aufs bild noch ziehen
+        b.MouseLeftButtonDown += (o, e) => e.Handled = true;
+        return b;
+    }
+
     static void Show(BitmapSource image, string file)
     {
         if (shown != null) shown.Close();
@@ -80,6 +89,41 @@ public static class Schnappschuss
             Background = Brushes.White, Cursor = Cursors.Hand, RenderTransform = move,
             Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 6, Direction = 270, Opacity = 0.5 },
             Child = new Border { CornerRadius = new CornerRadius(8), Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill } },
+        };
+        // knöpfe auf dem bild, erst beim drüberfahren
+        var picture = (Border)card.Child;
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 6), Visibility = Visibility.Collapsed };
+        TextBlock copyLabel, keepLabel;
+        var copy = Button(Sprache.T("text kopieren"), out copyLabel);
+        var keep = Button(Sprache.T("sichern"), out keepLabel);
+        buttons.Children.Add(copy);
+        buttons.Children.Add(keep);
+        picture.Child = buttons;
+        card.MouseEnter += delegate { buttons.Visibility = Visibility.Visible; };
+        card.MouseLeave += delegate { buttons.Visibility = Visibility.Collapsed; };
+        copy.MouseLeftButtonUp += async (o, e) =>
+        {
+            e.Handled = true;
+            copyLabel.Text = "…";
+            try
+            {
+                var text = await Texterkennung.Read(file);
+                if (text.Length > 0) Clipboard.SetText(text);
+                copyLabel.Text = text.Length > 0 ? Sprache.T("kopiert ✓") : Sprache.T("kein text");
+            }
+            catch { copyLabel.Text = Sprache.T("ging nicht"); }
+        };
+        keep.MouseLeftButtonUp += (o, e) =>
+        {
+            e.Handled = true;
+            try
+            {
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "zack");
+                Directory.CreateDirectory(folder);
+                File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), true);
+                keepLabel.Text = Sprache.T("gesichert ✓");
+            }
+            catch { keepLabel.Text = Sprache.T("ging nicht"); }
         };
         var w = new Window
         {
