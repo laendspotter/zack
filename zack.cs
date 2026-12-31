@@ -871,6 +871,17 @@ public partial class Zack : Window
         return RegisterHotKey(h, 1, mod | 0x4000, 0x20);
     }
 
+    static IntPtr keyWindow;
+
+    // strg+alt+pfeil hoch und strg+alt+n, abschaltbar in den einstellungen
+    public static void ExtraKeys()
+    {
+        UnregisterHotKey(keyWindow, 2);
+        UnregisterHotKey(keyWindow, 3);
+        if (Config.Get("mission-taste", "an") == "an") RegisterHotKey(keyWindow, 2, 0x4003, 0x26);
+        if (Config.Get("merker-taste", "an") == "an") RegisterHotKey(keyWindow, 3, 0x4003, 0x4E);
+    }
+
     bool Setup()
     {
         var h = new WindowInteropHelper(this).EnsureHandle(); // handle ohne fenster zu zeigen
@@ -883,13 +894,18 @@ public partial class Zack : Window
 
         HwndSource.FromHwnd(h).AddHook((IntPtr w, int msg, IntPtr wp, IntPtr lp, ref bool handled) =>
         {
-            if (msg == 0x0312) // WM_HOTKEY
+            if (msg == 0x0312 && (int)wp == 2) { Mission.Toggle(); handled = true; }
+            else if (msg == 0x0312 && (int)wp == 3) { Merker.Ask(); handled = true; }
+            else if (msg == 0x0312) // WM_HOTKEY
             {
                 if (IsVisible && !closing) Dismiss(); else Open();
                 handled = true;
             }
             return IntPtr.Zero;
         });
+
+        keyWindow = h;
+        ExtraKeys();
 
         Action rebuild = null; // bildschirm-umbau, wird weiter unten gesetzt
         var menu = new WF.ContextMenuStrip();
@@ -942,6 +958,8 @@ public partial class Zack : Window
             walls.DropDownItems.Add(item);
         }
         menu.Items.Add(walls);
+        menu.Items.Add(Sprache.T("mission control"), null, delegate { Mission.Toggle(); });
+        menu.Items.Add(Sprache.T("neue notiz / erinnerung"), null, delegate { Merker.Ask(); });
         menu.Items.Add(Sprache.T("fokus-modus an / aus"), null, delegate { Fokus.Toggle(); });
         menu.Items.Add(Sprache.T("taskleiste kurz zeigen"), null, delegate { skin.PeekTaskbar(); });
         menu.Items.Add(Sprache.T("demo für videos (esc stoppt)"), null, delegate { StartDemo(); });
@@ -1030,6 +1048,7 @@ public partial class Zack : Window
         quickLook = new QuickLook();
         Widgets.Start(island);
         Schnappschuss.Start();
+        Merker.Start();
         SelbstUpdate.Start();
         winKey = new WinKey(() => skin.Active, () => Dispatcher.BeginInvoke((Action)delegate
         {

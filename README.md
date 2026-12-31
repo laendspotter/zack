@@ -1,4 +1,4 @@
-﻿# zack
+# zack
 desktop. mac. windows.
 
 ## bauen
@@ -10,6 +10,7 @@ ohne sdk, nur mit windows: `powershell -ExecutionPolicy Bypass -File build.ps1`,
 - mac skin: menu bar, dock with magnification and downloads fan, launchpad, control center, hot corner
 - dynamic island: music, calls, timer and what your ai is working on
 - search (alt+space), clipboard history, quick look (space in explorer)
+- mission control (ctrl+alt+up or hot corner), quick notes and reminders (ctrl+alt+n)
 - desktop widgets: clock, calendar, music, activity rings, storage, note
 - screenshot preview with copy text and save
 - focus mode, window shelf, wrapped recap

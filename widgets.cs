@@ -21,7 +21,7 @@ public static class Widgets
     public static readonly string[][] Kinds =
     {
         new[] { "uhr", "uhr" }, new[] { "kalender", "kalender" }, new[] { "musik", "musik" },
-        new[] { "system", "system" }, new[] { "speicher", "speicher" }, new[] { "notiz", "notiz" },
+        new[] { "system", "system" }, new[] { "speicher", "speicher" }, new[] { "notiz", "notiz" }, new[] { "erinnerung", "erinnerungen" },
     };
 
     static readonly Dictionary<string, Window> open = new Dictionary<string, Window>();
@@ -243,7 +243,39 @@ public static class Widgets
         if (id == "musik") return Music(content);
         if (id == "system") return System(content);
         if (id == "speicher") return Disks(content);
+        if (id == "erinnerung") return Reminders(content);
         return Note(content);
+    }
+
+    static Action Reminders(Grid content)
+    {
+        var box = new StackPanel();
+        content.Children.Add(box);
+        string seen = null;
+        Action draw = delegate
+        {
+            var next = new List<Merker.Item>(Merker.All);
+            next.Sort((a, b) => a.When.CompareTo(b.When));
+            var key = DateTime.Today.Day + ";" + string.Join(";", next.ConvertAll(i => i.When.Ticks + i.Text).ToArray());
+            if (key == seen) return;
+            seen = key;
+            box.Children.Clear();
+            var head = Text(Sprache.T("erinnerungen"), 11, 1, true);
+            head.Foreground = new SolidColorBrush(Color.FromRgb(255, 159, 10));
+            head.Margin = new Thickness(0, 0, 0, 4);
+            box.Children.Add(head);
+            foreach (var i in next.GetRange(0, Math.Min(3, next.Count)))
+            {
+                var what = Text(i.Text, 13, 0.95, false);
+                what.Margin = new Thickness(0, 4, 0, 0);
+                box.Children.Add(what);
+                box.Children.Add(Text(Merker.Stamp(i.When), 11, 0.55, false));
+            }
+            if (next.Count == 0) box.Children.Add(Text(Sprache.T("klicken zum anlegen"), 13, 0.55, false));
+        };
+        draw();
+        refresh["erinnerung"] = draw;
+        return Merker.Ask;
     }
 
     static Line Hand(Canvas face, double length, double tail, double width, Brush color)

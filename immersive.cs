@@ -107,7 +107,8 @@ public partial class Skin
         if (cornerSince == DateTime.MaxValue) cornerSince = now;
         if (cornerDone || (now - cornerSince).TotalMilliseconds < 250) return;
         cornerDone = true;
-        byte key = what == "fenster" ? (byte)0x09 : (byte)0x44; // win+tab oder win+d
+        if (what == "fenster") { Mission.Toggle(); return; }
+        byte key = 0x44; // win+d
         keybd_event(0x5B, 0, 0, IntPtr.Zero);
         keybd_event(key, 0, 0, IntPtr.Zero);
         keybd_event(key, 0, 2, IntPtr.Zero);

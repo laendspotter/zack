@@ -456,6 +456,18 @@ public static class Sprache
             "downloads-stapel", "downloads stack",
             "aussehen der widgets", "widget looks",
             "menüleiste", "menu bar",
+            "mission control", "mission control",
+            "neue notiz / erinnerung", "new note / reminder",
+            "keine fenster offen", "no open windows",
+            "erinnerung", "reminder",
+            "erinnerungen", "reminders",
+            "morgen", "tomorrow",
+            "z. b. „in 10 min pizza“, „um 18:30 zocken“ oder einfach eine notiz", "e.g. “in 10 min pizza”, “at 18:30 gaming” or just a note",
+            "kommt in die notiz", "goes into the note",
+            "erledigt", "done",
+            "klicken zum anlegen", "click to add",
+            "mission control mit strg+alt+pfeil hoch", "mission control with ctrl+alt+up",
+            "notiz/erinnerung mit strg+alt+n", "note/reminder with ctrl+alt+n",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

@@ -292,8 +292,10 @@ public partial class SettingsWindow : Window
         Toggle("zack selbst updaten", Config.Get("auto-update", "an") == "an", on => Config.Set("auto-update", on ? "an" : "aus"));
         Head("widgets");
         foreach (var k in Widgets.Kinds) { var id = k[0]; Toggle(k[1], Widgets.Shown(id), on => Widgets.Set(id, on)); }
+        Option("mission control mit strg+alt+pfeil hoch", "mission-taste", "an", Zack.ExtraKeys, "an", "an", "aus", "aus");
+        Option("notiz/erinnerung mit strg+alt+n", "merker-taste", "an", Zack.ExtraKeys, "an", "an", "aus", "aus");
         Head("aktive ecke unten rechts");
-        Pick(new[] { new[] { "aus", "aus" }, new[] { "fenster", "alle fenster" }, new[] { "desktop", "schreibtisch" } }, Config.Get("ecke", "aus"), key => { Config.Set("ecke", key); return true; });
+        Pick(new[] { new[] { "aus", "aus" }, new[] { "fenster", "mission control" }, new[] { "desktop", "schreibtisch" } }, Config.Get("ecke", "aus"), key => { Config.Set("ecke", key); return true; });
         Head("suche öffnen mit");
         var note = new TextBlock { Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
         Pick(Hotkeys, Config.Get("hotkey", "alt"), key =>
