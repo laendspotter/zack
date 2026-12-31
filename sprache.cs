@@ -381,6 +381,7 @@ public static class Sprache
             "mono", "mono",
             "widgets", "widgets",
             "system", "system",
+            "vorschau nach screenshots", "preview after screenshots",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

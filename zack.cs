@@ -1025,6 +1025,7 @@ public partial class Zack : Window
         // nur mit skin. füllt ein fenster den bildschirm, kommt das kleine popup statt launchpad
         quickLook = new QuickLook();
         Widgets.Start(island);
+        Schnappschuss.Start();
         winKey = new WinKey(() => skin.Active, () => Dispatcher.BeginInvoke((Action)delegate
         {
             if (launchpad.Shown) { launchpad.Toggle(); return; }
