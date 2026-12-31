@@ -732,6 +732,11 @@ public partial class Zack
                 island.Forget(who, Arg(args, "alle") == "1" ? null : key);
                 if (Arg(args, "alle") == "1") island.Forget(null, null);
                 return Ok();
+            case "erinnere":
+                if (text == "") return Fail("erinnere \"in 10 min pizza\"");
+                var said = Ok();
+                Dispatcher.Invoke((Action)(() => said["info"] = Merker.Add(text)));
+                return said;
             case "musik":
                 if (text != "toggle" && text != "next" && text != "prev") return Fail("musik toggle|next|prev");
                 island.Command(text);

@@ -1,4 +1,4 @@
-// zackctl: die kommandozeile für ai-agenten. schickt eine zeile json an das laufende zack, druckt die antwort
+﻿// zackctl: die kommandozeile für ai-agenten. schickt eine zeile json an das laufende zack, druckt die antwort
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -31,6 +31,7 @@ pc
   zackctl apps [suche]          installierte apps
   zackctl oeffnen ""name""        app starten (nur bei eindeutigem treffer)
   zackctl musik toggle|next|prev
+  zackctl erinnere ""in 10 min pizza""   erinnerung anlegen, ohne zeit landet es in der notiz
   zackctl intro                 ladescreen-vorschau
   zackctl pfad                  user zeichnet den weg fürs intro
   zackctl demo                  show zum abfilmen (esc stoppt)

@@ -468,6 +468,9 @@ public static class Sprache
             "klicken zum anlegen", "click to add",
             "mission control mit strg+alt+pfeil hoch", "mission control with ctrl+alt+up",
             "notiz/erinnerung mit strg+alt+n", "note/reminder with ctrl+alt+n",
+            "täglich", "daily",
+            "jede woche", "weekly",
+            "anlegen  ↵", "create  ↵",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];
