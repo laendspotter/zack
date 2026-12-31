@@ -534,8 +534,19 @@ public class MenuBar : SkinWindow
         Guard.Keep(this, () => new Rect(screen.Bounds.Left / Skin.Scale(), screen.Bounds.Top / Skin.Scale(), screen.Bounds.Width / Skin.Scale(), Skin.BarH));
         fg = Brushes.White;
 
-        // keine eigene fläche: genau der streifen wallpaper, der dahinter läge
+        // keine eigene fläche: genau der streifen wallpaper, der dahinter läge (außer man wählt glas oder dunkel)
         var root = new Grid { Background = new ImageBrush(wall) { Viewbox = new Rect(0, 0, wall.PixelWidth, Skin.BarH * Skin.Scale()), ViewboxUnits = BrushMappingMode.Absolute } };
+        var style = Config.Get("leiste-stil", "klar");
+        if (style != "klar")
+        {
+            var sheet = new Border
+            {
+                Background = new SolidColorBrush(style == "glas" ? Color.FromArgb(38, 255, 255, 255) : Color.FromArgb(160, 10, 10, 14)),
+                BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = new SolidColorBrush(Color.FromArgb(45, 255, 255, 255)), IsHitTestVisible = false,
+            };
+            Grid.SetColumnSpan(sheet, 20);
+            root.Children.Add(sheet);
+        }
         FontFamily = Mac.Ui;
         TextOptions.SetTextRenderingMode(root, TextRenderingMode.Grayscale);
         var left = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 0, 0, 0) };
@@ -807,6 +818,16 @@ public class Dock : SkinWindow
         double corner = Config.Get("dock-ecken", "rund") == "eckig" ? 8 : Config.Get("dock-ecken", "rund") == "kreis" ? 36 : 20;
         plate.CornerRadius = new CornerRadius(corner);
         side.CornerRadius = new CornerRadius(corner + 2);
+        if (backing == "getoent")
+        {
+            // farbschicht unter das vorhandene glas legen, nicht statt dessen
+            var layers = new Grid();
+            var glassy = plate.Child;
+            plate.Child = null;
+            layers.Children.Add(new Border { CornerRadius = new CornerRadius(corner), Background = Config.Accent, Opacity = 0.32, IsHitTestVisible = false });
+            if (glassy != null) layers.Children.Add(glassy);
+            plate.Child = layers;
+        }
         root.Children.Add(plate);
         root.Children.Add(row);
         root.Children.Add(label);

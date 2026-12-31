@@ -41,7 +41,7 @@ public static class Widgets
 
     static double Zoom { get { var v = Config.Get("widget-groesse", "mittel"); return v == "klein" ? 0.8 : v == "gross" ? 1.25 : 1; } }
     static double Round { get { var v = Config.Get("widget-ecken", "rund"); return v == "eckig" ? 8 : v == "kreis" ? 46 : 26; } }
-    static byte Dark { get { var v = Config.Get("widget-deckkraft", "mittel"); return v == "leicht" ? (byte)50 : v == "dunkel" ? (byte)215 : (byte)110; } }
+    static byte Dark { get { if (Config.Get("widget-stil", "normal") == "klar") return 14; var v = Config.Get("widget-deckkraft", "mittel"); return v == "leicht" ? (byte)50 : v == "dunkel" ? (byte)215 : (byte)110; } }
 
     // neue größe = neues raster: gemerkte plätze würden sich sonst überlappen
     public static void Resize()
@@ -97,6 +97,9 @@ public static class Widgets
         var content = new Grid { Margin = new Thickness(Pad) };
         var piece = Glas.Piece(Round, 7, new SolidColorBrush(Color.FromArgb((byte)(Dark + 10), 40, 46, 66)), new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)), Color.FromArgb(Dark, 18, 20, 30), content);
         piece.LayoutTransform = new ScaleTransform(Zoom, Zoom);
+        var look = Config.Get("widget-stil", "normal");
+        // getönt: akzentfarbe als schicht hinter dem inhalt, wechselt mit dem theme live mit
+        if (look == "getoent") piece.Children.Insert(piece.Children.IndexOf(content.Parent as UIElement), new Border { CornerRadius = new CornerRadius(Round), Background = Config.Accent, Opacity = 0.38 });
         piece.Width = piece.Height = Side;
         piece.Children.Add(Glas.Part(new Border
         {

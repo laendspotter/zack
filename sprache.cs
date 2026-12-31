@@ -433,6 +433,11 @@ public static class Sprache
             "dock-ecken", "dock corners",
             "alles zurücksetzen", "reset",
             "anpassungen auf standard", "restore defaults",
+            "stil der leiste", "menu bar style",
+            "glas", "glass",
+            "widget-stil", "widget style",
+            "klarsicht", "clear",
+            "getönt", "tinted",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];
