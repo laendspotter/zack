@@ -43,6 +43,13 @@ public static class Widgets
     static double Round { get { var v = Config.Get("widget-ecken", "rund"); return v == "eckig" ? 8 : v == "kreis" ? 46 : 26; } }
     static byte Dark { get { var v = Config.Get("widget-deckkraft", "mittel"); return v == "leicht" ? (byte)50 : v == "dunkel" ? (byte)215 : (byte)110; } }
 
+    // neue größe = neues raster: gemerkte plätze würden sich sonst überlappen
+    public static void Resize()
+    {
+        foreach (var k in Kinds) Config.Set("widget-" + k[0] + "-pos", "");
+        Reload();
+    }
+
     // nach änderungen am aussehen alles neu aufbauen
     public static void Reload()
     {

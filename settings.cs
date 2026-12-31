@@ -214,7 +214,7 @@ public partial class SettingsWindow : Window
         });
         Option("dateien im stapel", "stapel-anzahl", "6", null, "4", "4", "6", "6", "8", "8", "12", "12");
         Option("form vom stapel", "stapel-bogen", "an", null, "an", "bogen", "aus", "gerade");
-        Option("widget-größe", "widget-groesse", "mittel", widgets, "klein", "klein", "mittel", "mittel", "gross", "groß");
+        Option("widget-größe", "widget-groesse", "mittel", Widgets.Resize, "klein", "klein", "mittel", "mittel", "gross", "groß");
         Option("widget-ecken", "widget-ecken", "rund", widgets, "eckig", "eckig", "rund", "rund", "kreis", "sehr rund");
         Option("widget-hintergrund", "widget-deckkraft", "mittel", widgets, "leicht", "durchsichtig", "mittel", "mittel", "dunkel", "dunkel");
         Option("widgets festhalten", "widget-fest", "aus", null, "aus", "verschiebbar", "an", "fest");
