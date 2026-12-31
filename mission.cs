@@ -60,10 +60,11 @@ public static class Mission
         var b = screen.Bounds;
         double scale = Skin.Scale();
         items = new List<Item>();
+        var hidden = new List<OpenWindow>();
         foreach (var w in Zack.OpenWindows())
         {
             RECT r;
-            if (Native.IsIconic(w.Handle)) continue;
+            if (Native.IsIconic(w.Handle)) { hidden.Add(w); continue; }
             if (DwmGetWindowAttribute(w.Handle, 9, out r, 16) != 0 && !GetWindowRect(w.Handle, out r)) continue;
             if (r.r - r.l < 160 || r.b - r.t < 100) continue;
             items.Add(new Item { Window = w, From = new Rect(r.l - b.Left, r.t - b.Top, r.r - r.l, r.b - r.t) });
@@ -106,7 +107,8 @@ public static class Mission
         // unterste zuerst, dann liegen die vorderen beim fliegen auch vorne
         for (int i = items.Count - 1; i >= 0; i--) Register(items[i]);
         foreach (var item in items) Tile(item, scale);
-        if (items.Count == 0)
+        Minimized(hidden, b.Width / scale, b.Height / scale);
+        if (items.Count == 0 && hidden.Count == 0)
         {
             var none = new TextBlock { Text = Sprache.T("keine fenster offen"), Foreground = Brushes.White, FontSize = 22, Width = b.Width / scale, TextAlignment = TextAlignment.Center };
             Canvas.SetTop(none, b.Height / scale / 2 - 16);
@@ -197,6 +199,34 @@ public static class Mission
         close.MouseLeftButtonUp += (o, e) => { e.Handled = true; Shut(item); };
         layer.Children.Add(close);
         item.Parts.Add(close);
+    }
+
+    // minimierte haben kein bild, also als namen in einer reihe unten
+    static void Minimized(List<OpenWindow> list, double width, double height)
+    {
+        if (list.Count == 0) return;
+        var row = new WrapPanel { Width = width * 0.9, HorizontalAlignment = HorizontalAlignment.Center };
+        var holder = new Grid { Width = width };
+        holder.Children.Add(row);
+        foreach (var w in list)
+        {
+            var window = w;
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            var icon = Icon(window.Path);
+            if (icon != null) line.Children.Add(new Image { Source = icon, Width = 18, Height = 18, Margin = new Thickness(0, 0, 7, 0) });
+            line.Children.Add(new TextBlock { Text = window.Title, Foreground = Brushes.White, FontSize = 12.5, MaxWidth = 180, TextTrimming = TextTrimming.CharacterEllipsis });
+            var chip = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 6, 12, 7), Margin = new Thickness(4), Cursor = Cursors.Hand, Background = new SolidColorBrush(Color.FromArgb(45, 255, 255, 255)), Child = line };
+            chip.MouseLeftButtonUp += (o, e) =>
+            {
+                e.Handled = true;
+                Leave(null);
+                Native.ShowWindow(window.Handle, 9);
+                Native.SetForegroundWindow(window.Handle);
+            };
+            row.Children.Add(chip);
+        }
+        Canvas.SetTop(holder, height - 72);
+        layer.Children.Add(holder);
     }
 
     static void Pick(Item item)

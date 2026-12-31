@@ -84,6 +84,47 @@ public static class Karte
         }
     }
 
+    // ---------- tastenkürzel ----------
+
+    static Window sheet;
+
+    public static void Shortcuts(string search)
+    {
+        if (sheet != null) { sheet.Activate(); return; }
+        var stack = new StackPanel();
+        var head = Merker.Line(Sprache.T("tastenkürzel"), 17, 1);
+        head.Margin = new Thickness(0, 0, 0, 10);
+        stack.Children.Add(head);
+        foreach (var row in new[]
+        {
+            new[] { search, "suche" }, new[] { "win", "launchpad" }, new[] { "strg+alt+↑", "mission control" },
+            new[] { "strg+alt+n", "neue notiz / erinnerung" }, new[] { "leertaste", "vorschau im explorer" },
+            new[] { "← → ↑ ↓ ↵", "mission control: fenster wählen" }, new[] { "w", "mission control: fenster schließen" },
+        })
+        {
+            var line = new DockPanel { Margin = new Thickness(0, 5, 0, 0) };
+            var keys = Merker.Line(Sprache.T(row[0]), 13, 0.6);
+            keys.Width = 120;
+            line.Children.Add(keys);
+            line.Children.Add(Merker.Line(Sprache.T(row[1]), 13, 0.95));
+            stack.Children.Add(line);
+        }
+        var card = Merker.Card(stack, 400);
+        var window = Merker.Float(card);
+        window.Title = "zack kürzel";
+        window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        bool closing = false;
+        window.Closing += delegate { closing = true; };
+        window.Deactivated += delegate { if (!closing) window.Close(); };
+        window.KeyDown += delegate { window.Close(); };
+        card.MouseLeftButtonUp += delegate { window.Close(); };
+        window.Closed += delegate { sheet = null; };
+        sheet = window;
+        window.Show();
+        window.Activate();
+        Feder.FadeIn(card);
+    }
+
     // ---------- downloads ----------
 
     static FileSystemWatcher watcher;

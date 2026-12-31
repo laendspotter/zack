@@ -86,6 +86,7 @@ public partial class Zack : Window
         Cmd("sleep", "standby", "sleep schlafen energie sparen"),
         Cmd("mission", Sprache.T("mission control"), "mission control übersicht alle fenster exposé windows overview"),
         Cmd("merker", Sprache.T("neue notiz / erinnerung"), "notiz erinnerung erinnern merken note reminder timer wecker"),
+        Cmd("keys", Sprache.T("tastenkürzel"), "tastenkürzel hilfe shortcuts keyboard help hotkeys"),
         Cmd("restart", Sprache.T("neu starten"), "restart reboot neustart"),
         Cmd("shutdown", Sprache.T("herunterfahren"), "shutdown ausschalten aus herunterfahren"),
     };
@@ -463,6 +464,7 @@ public partial class Zack : Window
             case "umzug": return "\uE8DE";
             case "wrapped": return "\uE9D2";
             case "focus": return "\uE7B3";
+            case "keys": return "\uE765";
             case "mission": return "\uE7C4";
             case "merker": return "\uE823";
             case "lock": return "\uE72E";
@@ -494,6 +496,7 @@ public partial class Zack : Window
             case "umzug": OpenUmzug(); break;
             case "wrapped": Wrapped.Show(); break;
             case "focus": Fokus.Toggle(); break;
+            case "keys": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)(() => Karte.Shortcuts(SettingsWindow.Hotkeys.First(k => k[0] == Config.Get("hotkey", "alt"))[1]))); break;
             case "mission": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)Mission.Toggle); break; // erst muss die suche weg sein
             case "merker": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)Merker.Ask); break;
             case "lock": LockWorkStation(); break;
