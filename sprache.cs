@@ -25,7 +25,7 @@ public static class Sprache
             "Vergrößern", "Zoom In", "Verkleinern", "Zoom Out", "Originalgröße", "Actual Size", "Neu laden", "Reload", "Vollbild", "Full Screen",
             "Im Dock ablegen", "Minimize", "Zoomen", "Zoom", "Links anordnen", "Tile Left", "Rechts anordnen", "Tile Right",
             // kontrollzentrum und suche
-            "Ton", "Sound", "Mikro an/aus", "Mic on/off", "Bildschirm", "Display", "Nicht stören", "Do Not Disturb", "Bildschirmfoto", "Screenshot",
+            "Fokus", "Focus", "Mixer", "Mixer", "Projizieren", "Project", "Ton", "Sound", "Mikro an/aus", "Mic on/off", "Bildschirm", "Display", "Nicht stören", "Do Not Disturb", "Bildschirmfoto", "Screenshot",
             "gerade läuft nix", "Not Playing", "an", "On", "aus", "Off", "suchen", "search", "Suchen", "Search",
             // einstellungen
             "allgemein", "general", "aussehen", "appearance", "insel", "island", "hintergrund", "wallpaper", "ladescreen", "boot screen",
