@@ -443,6 +443,18 @@ public static class Sprache
             "arbeitsspeicher", "memory",
             "weitere infos …", "more info …",
             "zack selbst updaten", "update zack automatically",
+            "animationen: tempo", "animations: speed",
+            "animationen: nachfedern", "animations: bounce",
+            "widgets heben sich unter der maus", "widgets lift on hover",
+            "ruhig", "calm",
+            "flott", "snappy",
+            "keins", "none",
+            "viel", "lots",
+            "sperren", "lock",
+            "fokus", "focus",
+            "aktive ecke unten links", "hot corner bottom left",
+            "aktive ecke oben rechts", "hot corner top right",
+            "aktive ecke oben links", "hot corner top left",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

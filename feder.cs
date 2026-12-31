@@ -1,4 +1,4 @@
-// echte federn statt fester kurven: wird mitten in der bewegung das ziel geändert, bleibt das tempo erhalten.
+﻿// echte federn statt fester kurven: wird mitten in der bewegung das ziel geändert, bleibt das tempo erhalten.
 // läuft bild für bild, aber nur solange sich wirklich was bewegt
 using System;
 using System.Collections.Generic;
@@ -23,6 +23,12 @@ public static class Feder
     // response = ungefähre dauer in sekunden, damping 1 = ohne nachschwingen, darunter federt es
     public static void To(IAnimatable target, DependencyProperty prop, double to, double response, double damping = 1, Action done = null)
     {
+        // tempo und federn aus den einstellungen
+        var pace = Config.Get("anim-tempo", "normal");
+        response *= pace == "ruhig" ? 1.6 : pace == "flott" ? 0.6 : pace == "aus" ? 0 : 1;
+        var spring = Config.Get("anim-federn", "normal");
+        if (spring == "keins") damping = 1;
+        else if (spring == "viel") damping = Math.Min(damping, 1) * 0.65;
         if (!SystemParameters.ClientAreaAnimation || response <= 0) // animationen in windows aus = aus
         {
             Set(target, prop, to);

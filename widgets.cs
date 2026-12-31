@@ -162,6 +162,15 @@ public static class Widgets
         w.Show();
         Down(w);
         Feder.FadeIn(piece);
+        if (Config.Get("widget-hover", "an") == "an")
+        {
+            var lift = new ScaleTransform(1, 1);
+            piece.RenderTransform = lift;
+            piece.RenderTransformOrigin = new Point(0.5, 0.5);
+            Action<double> to = s => { Feder.To(lift, ScaleTransform.ScaleXProperty, s, 0.35, 0.6); Feder.To(lift, ScaleTransform.ScaleYProperty, s, 0.35, 0.6); };
+            piece.MouseEnter += delegate { to(1.04); };
+            piece.MouseLeave += delegate { to(1); };
+        }
     }
 
     static void TextElement(Window w)

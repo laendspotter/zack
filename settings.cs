@@ -212,6 +212,9 @@ public partial class SettingsWindow : Window
             path.Text = Ordner.Downloads;
             return false;
         });
+        Option("animationen: tempo", "anim-tempo", "normal", null, "ruhig", "ruhig", "normal", "normal", "flott", "flott", "aus", "aus");
+        Option("animationen: nachfedern", "anim-federn", "normal", null, "keins", "keins", "normal", "normal", "viel", "viel");
+        Option("widgets heben sich unter der maus", "widget-hover", "an", widgets, "an", "an", "aus", "aus");
         Option("dateien im stapel", "stapel-anzahl", "6", null, "4", "4", "6", "6", "8", "8", "12", "12");
         Option("form vom stapel", "stapel-bogen", "an", null, "an", "bogen", "aus", "gerade");
         Option("widget-größe", "widget-groesse", "mittel", Widgets.Resize, "klein", "klein", "mittel", "mittel", "gross", "groß");
@@ -235,7 +238,7 @@ public partial class SettingsWindow : Window
         Head("alles zurücksetzen");
         Pick(new[] { new[] { "ja", "anpassungen auf standard" } }, "", v =>
         {
-            foreach (var pair in new[] { "downloads-ordner=", "stapel-anzahl=6", "stapel-bogen=an", "widget-groesse=mittel", "widget-ecken=rund", "widget-deckkraft=mittel", "widget-fest=aus", "uhr-blatt=hell", "uhr-sekunden=gleiten", "fokus-staerke=150", "schnappschuss-seite=rechts", "schnappschuss-groesse=mittel", "schnappschuss-dauer=6", "leiste-stunden=" + (Sprache.En ? "12" : "24"), "leiste-sekunden=aus", "leiste-datum=an", "dock-hintergrund=mittel", "leiste-stil=klar", "widget-stil=normal", "dock-ecken=rund" })
+            foreach (var pair in new[] { "downloads-ordner=", "stapel-anzahl=6", "stapel-bogen=an", "widget-groesse=mittel", "widget-ecken=rund", "widget-deckkraft=mittel", "widget-fest=aus", "uhr-blatt=hell", "uhr-sekunden=gleiten", "fokus-staerke=150", "schnappschuss-seite=rechts", "schnappschuss-groesse=mittel", "schnappschuss-dauer=6", "leiste-stunden=" + (Sprache.En ? "12" : "24"), "leiste-sekunden=aus", "leiste-datum=an", "dock-hintergrund=mittel", "anim-tempo=normal", "anim-federn=normal", "widget-hover=an", "leiste-stil=klar", "widget-stil=normal", "dock-ecken=rund" })
                 Config.Set(pair.Split('=')[0], pair.Split('=')[1]);
             Widgets.Reload();
             hooks.WallChanged();
@@ -256,8 +259,10 @@ public partial class SettingsWindow : Window
         Toggle("zack selbst updaten", Config.Get("auto-update", "an") == "an", on => Config.Set("auto-update", on ? "an" : "aus"));
         Head("widgets");
         foreach (var k in Widgets.Kinds) { var id = k[0]; Toggle(k[1], Widgets.Shown(id), on => Widgets.Set(id, on)); }
-        Head("aktive ecke unten rechts");
-        Pick(new[] { new[] { "aus", "aus" }, new[] { "fenster", "alle fenster" }, new[] { "desktop", "schreibtisch" } }, Config.Get("ecke", "aus"), key => { Config.Set("ecke", key); return true; });
+        Option("aktive ecke unten rechts", "ecke", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
+        Option("aktive ecke unten links", "ecke-ul", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
+        Option("aktive ecke oben rechts", "ecke-or", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
+        Option("aktive ecke oben links", "ecke-ol", "aus", null, "aus", "aus", "fenster", "alle fenster", "desktop", "schreibtisch", "sperren", "sperren", "fokus", "fokus");
         Head("suche öffnen mit");
         var note = new TextBlock { Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
         Pick(Hotkeys, Config.Get("hotkey", "alt"), key =>
