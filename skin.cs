@@ -643,7 +643,7 @@ public class MenuBar : SkinWindow
     void MainMenu()
     {
         Mac.Menu(Below(),
-            E("Über diesen PC", () => Open("ms-settings:about")),
+            E("Über diesen PC", UeberPc.Show),
             null,
             E("Systemeinstellungen …", () => Open("ms-settings:")),
             E("App Store …", () => Open("ms-windows-store:")),

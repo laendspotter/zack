@@ -438,6 +438,10 @@ public static class Sprache
             "widget-stil", "widget style",
             "klarsicht", "clear",
             "getönt", "tinted",
+            "prozessor", "processor",
+            "grafik", "graphics",
+            "arbeitsspeicher", "memory",
+            "weitere infos …", "more info …",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];
