@@ -1,0 +1,392 @@
+// desktop-widgets: glaskacheln, die direkt auf dem hintergrund liegen
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using WF = System.Windows.Forms;
+
+public static class Widgets
+{
+    const int Side = 170, Gap = 6, Pad = 14;
+    public static readonly string[][] Kinds =
+    {
+        new[] { "uhr", "uhr" }, new[] { "kalender", "kalender" }, new[] { "musik", "musik" },
+        new[] { "system", "system" }, new[] { "speicher", "speicher" }, new[] { "notiz", "notiz" },
+    };
+
+    static readonly Dictionary<string, Window> open = new Dictionary<string, Window>();
+    static readonly Dictionary<string, Action> refresh = new Dictionary<string, Action>();
+    static readonly DispatcherTimer tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+    static Island island;
+
+    public static bool Shown(string id) { return Config.Get("widget-" + id, "an") == "an"; }
+
+    public static void Set(string id, bool on)
+    {
+        Config.Set("widget-" + id, on ? "an" : "aus");
+        Window w;
+        if (on) Open(id);
+        else if (open.TryGetValue(id, out w)) { w.Close(); open.Remove(id); refresh.Remove(id); }
+    }
+
+    public static void Start(Island from)
+    {
+        island = from;
+        foreach (var k in Kinds) if (Shown(k[0])) Open(k[0]);
+        tick.Tick += delegate
+        {
+            foreach (var r in new List<Action>(refresh.Values)) r();
+            foreach (var w in open.Values) Down(w);
+        };
+        tick.Start();
+    }
+
+    // ganz nach unten: widgets gehören zum schreibtisch und liegen nie über einem fenster
+    static void Down(Window w)
+    {
+        Native.SetWindowPos(new WindowInteropHelper(w).Handle, (IntPtr)1, 0, 0, 0, 0, 0x13);
+    }
+
+    static void Open(string id)
+    {
+        if (open.ContainsKey(id)) return;
+        var content = new Grid { Margin = new Thickness(Pad) };
+        var piece = Glas.Piece(26, 7, new SolidColorBrush(Color.FromArgb(120, 40, 46, 66)), new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)), Color.FromArgb(110, 18, 20, 30), content);
+        piece.Width = piece.Height = Side;
+        piece.Margin = new Thickness(Gap + 6);
+        var w = new Window
+        {
+            Title = "zack widget " + id, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent,
+            ShowInTaskbar = false, ShowActivated = false, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, Content = piece,
+        };
+        TextElement(w);
+        Place(w, id);
+        w.SourceInitialized += delegate
+        {
+            var h = new WindowInteropHelper(w).Handle;
+            // nie den fokus holen, nicht in alt+tab, und am schreibtisch hängen (bleibt bei win+d liegen)
+            Native.SetWindowLong(h, -20, Native.GetWindowLong(h, -20) | 0x80 | 0x08000000);
+            Native.SetWindowLong(h, -8, (int)Native.FindWindow("Progman", null));
+        };
+        Point grab = new Point();
+        bool down = false, moved = false;
+        Action click = Fill(id, content);
+        piece.MouseLeftButtonDown += (o, e) => { if (e.Handled) return; grab = e.GetPosition(w); down = true; moved = false; piece.CaptureMouse(); };
+        piece.MouseMove += (o, e) =>
+        {
+            if (!down) return;
+            var by = e.GetPosition(w) - grab;
+            if (!moved && by.Length < 4) return;
+            moved = true;
+            w.Left += by.X;
+            w.Top += by.Y;
+        };
+        piece.MouseLeftButtonUp += delegate
+        {
+            if (!down) return;
+            down = false;
+            piece.ReleaseMouseCapture();
+            if (moved) Config.Set("widget-" + id + "-pos", ((int)w.Left).ToString() + ";" + (int)w.Top);
+            else if (click != null) click();
+        };
+        open[id] = w;
+        w.Show();
+        Down(w);
+        Feder.FadeIn(piece);
+    }
+
+    static void TextElement(Window w)
+    {
+        w.Foreground = Brushes.White;
+        w.FontFamily = Mac.Ui;
+    }
+
+    // gemerkter platz, sonst rechts oben in zwei spalten
+    static void Place(Window w, string id)
+    {
+        var area = SystemParameters.WorkArea;
+        var saved = Config.Get("widget-" + id + "-pos", "").Split(';');
+        double x, y;
+        if (saved.Length == 2 && double.TryParse(saved[0], out x) && double.TryParse(saved[1], out y)
+            && x > SystemParameters.VirtualScreenLeft - 100 && x < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 60
+            && y > SystemParameters.VirtualScreenTop - 100 && y < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 60)
+        {
+            w.Left = x;
+            w.Top = y;
+            return;
+        }
+        int i = Array.FindIndex(Kinds, k => k[0] == id), cell = Side + 2 * (Gap + 6);
+        w.Left = area.Right - (2 - i % 2) * cell - 8;
+        w.Top = area.Top + 36 + i / 2 * cell;
+    }
+
+    static TextBlock Text(string text, double size, double alpha, bool bold)
+    {
+        return new TextBlock
+        {
+            Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            Foreground = new SolidColorBrush(Color.FromArgb((byte)(alpha * 255), 255, 255, 255)), TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+    }
+
+    static CultureInfo Culture { get { return CultureInfo.GetCultureInfo(Sprache.En ? "en-US" : "de-DE"); } }
+
+    static void Start(string what)
+    {
+        try { Process.Start(what); }
+        catch { }
+    }
+
+    // baut den inhalt und gibt zurück, was ein klick auf die kachel macht
+    static Action Fill(string id, Grid content)
+    {
+        if (id == "uhr") return Clock(content);
+        if (id == "kalender") return Calendar(content);
+        if (id == "musik") return Music(content);
+        if (id == "system") return System(content);
+        if (id == "speicher") return Disks(content);
+        return Note(content);
+    }
+
+    static Line Hand(Canvas face, double length, double width, Brush color)
+    {
+        var line = new Line { X1 = 71, Y1 = 71, X2 = 71, Y2 = 71 - length, Stroke = color, StrokeThickness = width, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, RenderTransform = new RotateTransform(0, 71, 71) };
+        face.Children.Add(line);
+        return line;
+    }
+
+    static Action Clock(Grid content)
+    {
+        var face = new Canvas { Width = 142, Height = 142 };
+        for (int i = 0; i < 12; i++)
+            face.Children.Add(new Line { X1 = 71, Y1 = 3, X2 = 71, Y2 = i % 3 == 0 ? 14 : 9, Stroke = Brushes.White, Opacity = i % 3 == 0 ? 0.9 : 0.4, StrokeThickness = 2, RenderTransform = new RotateTransform(i * 30, 71, 71) });
+        var hour = Hand(face, 36, 5, Brushes.White);
+        var minute = Hand(face, 54, 3.5, Brushes.White);
+        var second = Hand(face, 60, 1.5, Config.Accent);
+        content.Children.Add(face);
+        Action draw = delegate
+        {
+            var t = DateTime.Now;
+            ((RotateTransform)hour.RenderTransform).Angle = (t.Hour % 12 + t.Minute / 60.0) * 30;
+            ((RotateTransform)minute.RenderTransform).Angle = (t.Minute + t.Second / 60.0) * 6;
+            ((RotateTransform)second.RenderTransform).Angle = t.Second * 6;
+        };
+        draw();
+        refresh["uhr"] = draw;
+        return null;
+    }
+
+    static Action Calendar(Grid content)
+    {
+        var box = new StackPanel();
+        content.Children.Add(box);
+        var drawn = DateTime.MinValue;
+        Action draw = delegate
+        {
+            var today = DateTime.Today;
+            if (today == drawn) return;
+            drawn = today;
+            box.Children.Clear();
+            var head = Text(today.ToString("MMMM", Culture).ToUpper(Culture), 11, 1, true);
+            head.Foreground = new SolidColorBrush(Color.FromRgb(255, 105, 97));
+            head.Margin = new Thickness(4, 0, 0, 4);
+            box.Children.Add(head);
+            var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 7 };
+            foreach (var d in Sprache.En ? new[] { "M", "T", "W", "T", "F", "S", "S" } : new[] { "M", "D", "M", "D", "F", "S", "S" })
+                grid.Children.Add(Cell(d, 0.45, false));
+            var first = new DateTime(today.Year, today.Month, 1);
+            for (int i = 0; i < ((int)first.DayOfWeek + 6) % 7; i++) grid.Children.Add(Cell("", 0, false));
+            for (int day = 1; day <= DateTime.DaysInMonth(today.Year, today.Month); day++)
+                grid.Children.Add(Cell(day.ToString(), 0.95, day == today.Day));
+            box.Children.Add(grid);
+        };
+        draw();
+        refresh["kalender"] = draw;
+        return () => Start("outlookcal:");
+    }
+
+    static UIElement Cell(string text, double alpha, bool now)
+    {
+        var t = Text(text, 10, alpha, now);
+        t.HorizontalAlignment = HorizontalAlignment.Center;
+        t.VerticalAlignment = VerticalAlignment.Center;
+        return new Border { Height = 17.5, Width = 17.5, CornerRadius = new CornerRadius(9), Background = now ? new SolidColorBrush(Color.FromRgb(255, 69, 58)) : Brushes.Transparent, Child = t };
+    }
+
+    static Action Music(Grid content)
+    {
+        var cover = new ImageBrush { Stretch = Stretch.UniformToFill };
+        var box = new StackPanel();
+        box.Children.Add(new Border { Width = 58, Height = 58, CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), Child = new Border { CornerRadius = new CornerRadius(12), Background = cover } });
+        var title = Text("", 13, 1, true);
+        title.Margin = new Thickness(0, 8, 0, 0);
+        var artist = Text("", 11, 0.6, false);
+        box.Children.Add(title);
+        box.Children.Add(artist);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+        TextBlock play = null;
+        foreach (var b in new[] { new[] { "\uF8AC", "prev" }, new[] { "\uF5B0", "toggle" }, new[] { "\uF8AD", "next" } })
+        {
+            var what = b[1];
+            var glyph = Mac.Glyph(b[0], what == "toggle" ? 18 : 14, Brushes.White);
+            var button = new Border { Width = 42, Height = 26, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = glyph };
+            // nicht als ziehen oder klick auf die kachel zählen
+            button.MouseLeftButtonDown += (o, e) => e.Handled = true;
+            button.MouseLeftButtonUp += (o, e) => { e.Handled = true; island.Command(what); };
+            if (what == "toggle") play = glyph;
+            buttons.Children.Add(button);
+        }
+        box.Children.Add(buttons);
+        content.Children.Add(box);
+        Action draw = delegate
+        {
+            var now = island.NowTitle;
+            title.Text = now ?? Sprache.T("gerade läuft nix");
+            artist.Text = now == null ? "" : island.NowArtist;
+            cover.ImageSource = now == null ? null : island.NowCover;
+            play.Text = now != null && island.NowPlaying ? "\uF8AE" : "\uF5B0";
+        };
+        draw();
+        refresh["musik"] = draw;
+        return null;
+    }
+
+    static Action Bar(StackPanel into, string name, out TextBlock value)
+    {
+        var head = new DockPanel { Margin = new Thickness(0, 10, 0, 5) };
+        value = Text("", 12, 0.7, false);
+        DockPanel.SetDock(value, global::System.Windows.Controls.Dock.Right);
+        head.Children.Add(value);
+        head.Children.Add(Text(name, 13, 1, true));
+        into.Children.Add(head);
+        var track = new Grid { Width = Side - 2 * Pad, Height = 7 };
+        track.Children.Add(new Border { CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)) });
+        var fill = new Border { CornerRadius = new CornerRadius(4), Background = Config.Accent, HorizontalAlignment = HorizontalAlignment.Left };
+        track.Children.Add(fill);
+        into.Children.Add(track);
+        lastFill = fill;
+        return null;
+    }
+    static Border lastFill;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct MEMORY { public int Length, Load; public long Total, Free, TotalPage, FreePage, TotalVirtual, FreeVirtual, Extended; }
+    [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMORY m);
+    [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+
+    static Action System(Grid content)
+    {
+        var box = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        content.Children.Add(box);
+        TextBlock cpuText, ramText;
+        Bar(box, "cpu", out cpuText);
+        var cpu = lastFill;
+        Bar(box, "ram", out ramText);
+        var ram = lastFill;
+        long idle0 = 0, all0 = 0;
+        Action draw = delegate
+        {
+            long idle, kernel, user;
+            if (GetSystemTimes(out idle, out kernel, out user))
+            {
+                long all = kernel + user, span = all - all0; // kernel enthält die leerlaufzeit
+                if (all0 > 0 && span > 0) Level(cpu, cpuText, 1 - (idle - idle0) / (double)span);
+                idle0 = idle;
+                all0 = all;
+            }
+            var m = new MEMORY { Length = Marshal.SizeOf(typeof(MEMORY)) };
+            if (GlobalMemoryStatusEx(ref m)) Level(ram, ramText, m.Load / 100.0);
+        };
+        draw();
+        refresh["system"] = draw;
+        return () => Start("taskmgr.exe");
+    }
+
+    static void Level(Border fill, TextBlock value, double part)
+    {
+        part = Math.Max(0, Math.Min(1, part));
+        fill.Width = part * (Side - 2 * Pad);
+        value.Text = (int)Math.Round(part * 100) + " %";
+    }
+
+    static Action Disks(Grid content)
+    {
+        var box = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        content.Children.Add(box);
+        var rows = new List<Tuple<DriveInfo, Border, TextBlock>>();
+        foreach (var d in DriveInfo.GetDrives())
+        {
+            if (rows.Count == 3 || d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+            TextBlock value;
+            Bar(box, d.Name.TrimEnd('\\'), out value);
+            rows.Add(Tuple.Create(d, lastFill, value));
+        }
+        int wait = 0;
+        Action draw = delegate
+        {
+            if (wait-- > 0) return;
+            wait = 30; // eine schlafende festplatte muss nicht jede sekunde antworten
+            foreach (var r in rows)
+                try
+                {
+                    Level(r.Item2, r.Item3, 1 - r.Item1.AvailableFreeSpace / (double)r.Item1.TotalSize);
+                    r.Item3.Text = (r.Item1.AvailableFreeSpace >> 30) + " GB " + Sprache.T("frei");
+                }
+                catch { }
+        };
+        draw();
+        refresh["speicher"] = draw;
+        return () => Start("ms-settings:storagesense");
+    }
+
+    static Action Note(Grid content)
+    {
+        var file = global::System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "notiz.txt");
+        var box = new StackPanel();
+        var head = Text(Sprache.T("notiz"), 11, 1, true);
+        head.Foreground = new SolidColorBrush(Color.FromRgb(255, 214, 10));
+        head.Margin = new Thickness(0, 0, 0, 6);
+        box.Children.Add(head);
+        var text = Text("", 13, 0.95, false);
+        text.TextWrapping = TextWrapping.Wrap;
+        text.MaxHeight = 118;
+        box.Children.Add(text);
+        content.Children.Add(box);
+        var seen = DateTime.MinValue;
+        bool first = true;
+        Action draw = delegate
+        {
+            try
+            {
+                var changed = File.Exists(file) ? File.GetLastWriteTimeUtc(file) : DateTime.MinValue;
+                if (!first && changed == seen) return;
+                first = false;
+                seen = changed;
+                var s = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+                text.Text = s.Length == 0 ? Sprache.T("klicken zum schreiben") : s;
+                text.Opacity = s.Length == 0 ? 0.55 : 1;
+            }
+            catch { }
+        };
+        draw();
+        refresh["notiz"] = draw;
+        return () =>
+        {
+            try
+            {
+                if (!File.Exists(file)) File.WriteAllText(file, "");
+                Process.Start("notepad.exe", "\"" + file + "\"");
+            }
+            catch { }
+        };
+    }
+}

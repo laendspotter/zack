@@ -192,6 +192,8 @@ public partial class SettingsWindow : Window
         Head("sprache");
         Pick(new[] { new[] { "de", "deutsch" }, new[] { "en", "english" } }, Config.Get("sprache", "de"), key => { Config.Set("sprache", key); return true; });
         page.Children.Add(new TextBlock { Text = Sprache.T("gilt nach einem neustart von zack"), Foreground = dim, FontSize = 12 });
+        Head("widgets");
+        foreach (var k in Widgets.Kinds) { var id = k[0]; Toggle(k[1], Widgets.Shown(id), on => Widgets.Set(id, on)); }
         Head("aktive ecke unten rechts");
         Pick(new[] { new[] { "aus", "aus" }, new[] { "fenster", "alle fenster" }, new[] { "desktop", "schreibtisch" } }, Config.Get("ecke", "aus"), key => { Config.Set("ecke", key); return true; });
         Head("suche öffnen mit");
@@ -387,8 +389,27 @@ public partial class SettingsWindow : Window
         page.Children.Add(new TextBlock { Text = Sprache.T("das dock gibts nur mit eingeschaltetem mac-skin."), Foreground = dim, FontSize = 12, Margin = new Thickness(0, 14, 0, 0) });
     }
 
+    // theme = hintergrund und akzentfarbe zusammen: schlüssel, name, wand, farbe
+    static readonly string[][] ThemeSets =
+    {
+        new[] { "mitternacht", "wellen", "#0A64E6" }, new[] { "lagune", "ozean", "#0FB5AE" }, new[] { "abendrot", "daemmerung", "#FF7A3D" },
+        new[] { "aurora", "polarlicht", "#30D158" }, new[] { "kosmos", "nebel", "#BF5AF2" }, new[] { "gipfel", "berge", "#5E8BFF" },
+        new[] { "frost", "schnee", "#64C8FF" }, new[] { "mono", "grafit", "#8E8E93" },
+    };
+
     void Walls()
     {
+        Head("themes");
+        var now = ThemeSets.FirstOrDefault(l => l[1] == Scene.Choice && l[2] == Config.Hex(Config.Accent.Color));
+        Pick(ThemeSets.Select(l => new[] { l[0], Sprache.T(l[0]) }).ToArray(), now == null ? "" : now[0], key =>
+        {
+            var look = ThemeSets.First(l => l[0] == key);
+            Scene.Choice = look[1];
+            Config.SetAccent(Config.Parse(look[2]).Value);
+            hooks.WallChanged();
+            return true;
+        });
+        Head("hintergrund");
         var grid = new WrapPanel();
         var tiles = new Dictionary<string, Border>();
         Action mark = () =>
