@@ -66,6 +66,7 @@ public partial class Zack : Window
     readonly string islandOffFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "insel-aus");
     readonly Skin skin = new Skin();
     WinKey winKey;
+    QuickLook quickLook;
     readonly string skinOffFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "skin-aus");
     WF.ToolStripMenuItem skinItem;
     string confirm;        // befehl, der auf das zweite enter wartet
@@ -1022,6 +1023,7 @@ public partial class Zack : Window
         appsReady = launchpad.Prepare;
         skin.Center = center.Toggle;
         // nur mit skin. füllt ein fenster den bildschirm, kommt das kleine popup statt launchpad
+        quickLook = new QuickLook();
         winKey = new WinKey(() => skin.Active, () => Dispatcher.BeginInvoke((Action)delegate
         {
             if (launchpad.Shown) { launchpad.Toggle(); return; }
