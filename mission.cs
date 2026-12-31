@@ -30,6 +30,8 @@ public static class Mission
         public OpenWindow Window;
         public Rect From, To; // in pixeln, relativ zum bildschirm
         public IntPtr Thumb;
+        public Border Ring;
+        public List<UIElement> Parts = new List<UIElement>();
     }
 
     static Window view;
@@ -38,6 +40,8 @@ public static class Mission
     static EventHandler frame;
     static Canvas layer;
     static bool leaving;
+    static Item picked;
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
 
     static double Duration
     {
@@ -80,7 +84,18 @@ public static class Mission
             DwmSetWindowAttribute(handle, 3, ref off, 4); // ohne die windows-einblendung
             Native.SetWindowPos(handle, (IntPtr)(-1), b.Left, b.Top, b.Width, b.Height, 0x10);
         };
-        view.KeyDown += (o, e) => { if (e.Key == Key.Escape || e.Key == Key.Space) Leave(null); };
+        picked = null;
+        view.KeyDown += (o, e) =>
+        {
+            e.Handled = true;
+            if (e.Key == Key.Escape || e.Key == Key.Space) Leave(null);
+            else if (e.Key == Key.Enter) Leave(picked);
+            else if (e.Key == Key.Left) Step(-1, 0);
+            else if (e.Key == Key.Right || e.Key == Key.Tab) Step(1, 0);
+            else if (e.Key == Key.Up) Step(0, -1);
+            else if (e.Key == Key.Down) Step(0, 1);
+            else if (e.Key == Key.W && picked != null) Shut(picked);
+        };
         view.MouseLeftButtonUp += delegate { Leave(null); };
         view.MouseRightButtonUp += delegate { Leave(null); };
         view.Show();
@@ -152,8 +167,9 @@ public static class Mission
         var ring = new Border { Width = w + 12, Height = h + 12, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(5), BorderBrush = Brushes.Transparent, Background = Brushes.Transparent, Cursor = Cursors.Hand };
         Canvas.SetLeft(ring, x - 6);
         Canvas.SetTop(ring, y - 6);
-        ring.MouseEnter += delegate { ring.BorderBrush = Config.Accent; };
-        ring.MouseLeave += delegate { ring.BorderBrush = Brushes.Transparent; };
+        item.Ring = ring;
+        item.Parts.Add(ring);
+        ring.MouseEnter += delegate { Pick(item); };
         ring.MouseLeftButtonUp += (o, e) => { e.Handled = true; Leave(item); };
         layer.Children.Add(ring);
 
@@ -166,7 +182,70 @@ public static class Mission
         Canvas.SetLeft(holder, x);
         Canvas.SetTop(holder, y + h + 12);
         layer.Children.Add(holder);
+        item.Parts.Add(holder);
+
+        // ✕ über der oberen linken ecke, außerhalb vom bild (das malt windows, da käme nix drüber)
+        var close = new Border
+        {
+            Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = new SolidColorBrush(Color.FromRgb(70, 72, 80)), Cursor = Cursors.Hand,
+            Child = new TextBlock { Text = "✕", Foreground = Brushes.White, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        };
+        Canvas.SetLeft(close, x - 6);
+        Canvas.SetTop(close, y - 30);
+        close.MouseEnter += delegate { Pick(item); };
+        close.MouseLeftButtonUp += (o, e) => { e.Handled = true; Shut(item); };
+        layer.Children.Add(close);
+        item.Parts.Add(close);
     }
+
+    static void Pick(Item item)
+    {
+        if (picked != null) picked.Ring.BorderBrush = Brushes.Transparent;
+        picked = item;
+        if (item != null) item.Ring.BorderBrush = Config.Accent;
+    }
+
+    // pfeiltasten: das nächste fenster in der richtung
+    static void Step(int dx, int dy)
+    {
+        if (items.Count == 0) return;
+        if (picked == null) { Pick(items[0]); return; }
+        var from = Middle(picked.To);
+        Item best = null;
+        double score = double.MaxValue;
+        foreach (var i in items)
+        {
+            if (i == picked) continue;
+            var d = Middle(i.To) - from;
+            double along = d.X * dx + d.Y * dy, across = Math.Abs(d.X * dy) + Math.Abs(d.Y * dx);
+            if (along <= 1) continue;
+            if (along + across * 3 < score) { score = along + across * 3; best = i; }
+        }
+        if (best != null) Pick(best);
+    }
+
+    static Point Middle(Rect r) { return new Point(r.Left + r.Width / 2, r.Top + r.Height / 2); }
+
+    // wie ein klick aufs rote kreuz: das programm darf noch nach dem speichern fragen
+    static void Shut(Item item)
+    {
+        PostMessage(item.Window.Handle, 0x10, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+        if (item.Thumb != IntPtr.Zero) DwmUnregisterThumbnail(item.Thumb);
+        foreach (var part in item.Parts) layer.Children.Remove(part);
+        items.Remove(item);
+        if (picked == item) picked = null;
+        // fragt es nach, steht die frage sonst hinter der übersicht
+        var check = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        var shown = view;
+        check.Tick += delegate
+        {
+            check.Stop();
+            if (view == shown && IsWindow(item.Window.Handle) && IsWindowVisible(item.Window.Handle)) Leave(item);
+        };
+        check.Start();
+    }
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
 
     static ImageSource Icon(string path)
     {
