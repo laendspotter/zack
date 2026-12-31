@@ -84,6 +84,8 @@ public partial class Zack : Window
         Cmd("focus", Sprache.T("fokus-modus an / aus"), "fokus focus konzentrieren abdunkeln dim"),
         Cmd("lock", Sprache.T("bildschirm sperren"), "lock sperren"),
         Cmd("sleep", "standby", "sleep schlafen energie sparen"),
+        Cmd("mission", Sprache.T("mission control"), "mission control übersicht alle fenster exposé windows overview"),
+        Cmd("merker", Sprache.T("neue notiz / erinnerung"), "notiz erinnerung erinnern merken note reminder timer wecker"),
         Cmd("restart", Sprache.T("neu starten"), "restart reboot neustart"),
         Cmd("shutdown", Sprache.T("herunterfahren"), "shutdown ausschalten aus herunterfahren"),
     };
@@ -458,6 +460,8 @@ public partial class Zack : Window
             case "umzug": return "\uE8DE";
             case "wrapped": return "\uE9D2";
             case "focus": return "\uE7B3";
+            case "mission": return "\uE7C4";
+            case "merker": return "\uE823";
             case "lock": return "\uE72E";
             case "sleep": return "\uE708";
             case "restart": return "\uE72C";
@@ -487,6 +491,8 @@ public partial class Zack : Window
             case "umzug": OpenUmzug(); break;
             case "wrapped": Wrapped.Show(); break;
             case "focus": Fokus.Toggle(); break;
+            case "mission": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)Mission.Toggle); break; // erst muss die suche weg sein
+            case "merker": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)Merker.Ask); break;
             case "lock": LockWorkStation(); break;
             case "sleep": WF.Application.SetSuspendState(WF.PowerState.Suspend, false, false); break;
             case "restart": Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { CreateNoWindow = true, UseShellExecute = false }); break;

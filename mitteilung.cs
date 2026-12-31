@@ -117,7 +117,7 @@ public static class Karte
             watcher.Renamed += (o, e) => { if (Temporary(e.OldFullPath)) seen(e.FullPath); };
             watcher.EnableRaisingEvents = true;
         }
-        catch { watcher = null; } // ordner weg oder netzlaufwerk
+        catch { watcher = null; watched = null; } // ordner grad weg: gleich nochmal versuchen
     }
 
     // fertig ist eine datei, wenn sie nicht mehr wächst, nicht leer ist und keiner mehr dran schreibt

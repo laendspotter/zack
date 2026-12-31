@@ -97,6 +97,7 @@ public static class Mission
             else if (e.Key == Key.W && picked != null) Shut(picked);
         };
         view.MouseLeftButtonUp += delegate { Leave(null); };
+        view.Deactivated += delegate { Leave(null); }; // alt+tab o. ä.: nicht über allem kleben bleiben
         view.MouseRightButtonUp += delegate { Leave(null); };
         view.Show();
         view.Activate();
