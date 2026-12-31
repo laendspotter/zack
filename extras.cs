@@ -1,4 +1,4 @@
-// extras in der insel: uhr, datum, akku, lautstärke und timer. jedes einzeln abwählbar
+﻿// extras in der insel: uhr, datum, akku, lautstärke und timer. jedes einzeln abwählbar
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -52,7 +52,7 @@ public static class Parts
 
 public partial class Island
 {
-    static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
+    static readonly CultureInfo German = CultureInfo.GetCultureInfo(Sprache.En ? "en-US" : "de-DE");
 
     readonly Grid idlePanel = new Grid { Opacity = 0, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     readonly TextBlock bigClock = new TextBlock(), bigDate = new TextBlock(), bigBattery = new TextBlock(), timerLeft = new TextBlock();
@@ -121,7 +121,7 @@ public partial class Island
         timerLeft.Foreground = Orange;
         timerLeft.VerticalAlignment = VerticalAlignment.Center;
         timerRuns.Children.Add(timerLeft);
-        timerRuns.Children.Add(Chip("stopp", delegate { timerEnd = null; RefreshExtras(); }));
+        timerRuns.Children.Add(Chip(Sprache.T("stopp"), delegate { timerEnd = null; RefreshExtras(); }));
         foreach (var row in new[] { timerStart, timerRuns })
         {
             row.HorizontalAlignment = HorizontalAlignment.Center;
@@ -221,7 +221,7 @@ public partial class Island
         var now = DateTime.Now;
         string left = TimerText(), battery = Parts.On("akku") ? Battery() : null;
         bigClock.Text = Parts.On("uhr") ? now.ToString("HH:mm") : "";
-        bigDate.Text = Parts.On("datum") ? now.ToString("dddd, d. MMMM", German) : "";
+        bigDate.Text = Parts.On("datum") ? now.ToString(Sprache.En ? "dddd, MMMM d" : "dddd, d. MMMM", German) : "";
         bigBattery.Text = battery ?? "";
         limitLine.Text = HasLimits ? Limits.Line() : "";
         limitLine.Margin = new Thickness(0, HasInfo ? 74 : 10, 0, 0);
@@ -260,7 +260,7 @@ public partial class Island
         hudGlyph.Text = "\uE823";
         hudBack.Visibility = hudFill.Visibility = Visibility.Collapsed;
         hudText.Visibility = Visibility.Visible;
-        hudText.Text = "timer fertig";
+        hudText.Text = Sprache.T("timer fertig");
         Expand(false);
         ShowHud(8);
     }

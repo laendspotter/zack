@@ -1,4 +1,4 @@
-// optionales tutorial am ende der einführung: was es gibt und wie man es benutzt
+﻿// optionales tutorial am ende der einführung: was es gibt und wie man es benutzt
 using System;
 using System.Linq;
 using System.Windows;
@@ -16,11 +16,11 @@ public partial class SettingsWindow
         var chip = new Border
         {
             Width = 190, CornerRadius = new CornerRadius(9), Background = card, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top,
-            Child = new TextBlock { Text = key, Foreground = fg, FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+            Child = new TextBlock { Text = Sprache.T(key), Foreground = fg, FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
         };
         DockPanel.SetDock(chip, System.Windows.Controls.Dock.Left);
         row.Children.Add(chip);
-        row.Children.Add(new TextBlock { Text = text, Foreground = fg, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = Sprache.T(text), Foreground = fg, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         page.Children.Add(row);
     }
 

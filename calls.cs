@@ -1,4 +1,4 @@
-// telefonate in der insel
+﻿// telefonate in der insel
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -229,7 +229,7 @@ public partial class Island
         if (t.Ticks < 0) t = TimeSpan.Zero;
         var time = t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
         callTitle.Text = current.Name;
-        callSub.Text = "anruf läuft · " + time;
+        callSub.Text = Sprache.T("anruf läuft") + " · " + time;
         ShowMute();
     }
 

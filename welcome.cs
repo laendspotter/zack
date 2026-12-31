@@ -1,4 +1,4 @@
-// die süße einführung: neue user richten alles ein, nach einem update nur das, was neu ist.
+﻿// die süße einführung: neue user richten alles ein, nach einem update nur das, was neu ist.
 // baut auf den seiten der einstellungen auf, nur schritt für schritt, dunkel mit rosa knöpfen
 using System;
 using System.Collections.Generic;
@@ -88,7 +88,7 @@ public partial class SettingsWindow
 
     void Advance() { if (at == steps.Count - 1) Finish(); else Go(at + 1); }
 
-    void Add(string name, string title, string text, Action build) { steps.Add(new Step { Name = name, Title = title, Text = text, Build = build }); }
+    void Add(string name, string title, string text, Action build) { steps.Add(new Step { Name = name, Title = Sprache.T(title), Text = Sprache.T(text), Build = build }); }
 
     void Plan()
     {
@@ -168,7 +168,7 @@ public partial class SettingsWindow
         {
             Height = 38, MinWidth = 120, CornerRadius = new CornerRadius(19), Padding = new Thickness(22, 0, 22, 0), Cursor = Cursors.Hand,
             Background = main ? new SolidColorBrush(Color.FromRgb(236, 78, 150)) : card,
-            Child = new TextBlock { Text = text, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = Sprache.T(text), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
         Click(b, click);
         return b;
@@ -187,7 +187,7 @@ public partial class SettingsWindow
             {
                 Height = 32, CornerRadius = new CornerRadius(16), Padding = new Thickness(12, 0, 0, 0), Margin = new Thickness(0, 1, 0, 1), Cursor = Cursors.Hand,
                 Background = i == at ? new SolidColorBrush(Color.FromRgb(236, 78, 150)) : Brushes.Transparent,
-                Child = new TextBlock { Text = (i < at ? "\u2661  " : "") + steps[i].Name, FontSize = 13, Foreground = i == at ? Brushes.White : i < at ? fg : dim, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = (i < at ? "\u2661  " : "") + Sprache.T(steps[i].Name), FontSize = 13, Foreground = i == at ? Brushes.White : i < at ? fg : dim, VerticalAlignment = VerticalAlignment.Center },
             };
             Click(row, () => Go(target));
             nav.Children.Add(row);
@@ -197,7 +197,7 @@ public partial class SettingsWindow
         page.Children.Add(new TextBlock { Text = step.Text, FontSize = 13.5, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14) });
         step.Build();
         scroll.ScrollToTop();
-        ((TextBlock)next.Child).Text = at == steps.Count - 1 ? "los gehts \u2661" : "weiter \u2661";
+        ((TextBlock)next.Child).Text = Sprache.T(at == steps.Count - 1 ? "los gehts \u2661" : "weiter \u2661");
         back.Visibility = at == 0 ? Visibility.Hidden : Visibility.Visible;
         var rise = new TranslateTransform();
         page.RenderTransform = rise;
