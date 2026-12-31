@@ -1030,6 +1030,7 @@ public partial class Zack : Window
         quickLook = new QuickLook();
         Widgets.Start(island);
         Schnappschuss.Start();
+        SelbstUpdate.Start();
         winKey = new WinKey(() => skin.Active, () => Dispatcher.BeginInvoke((Action)delegate
         {
             if (launchpad.Shown) { launchpad.Toggle(); return; }

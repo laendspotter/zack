@@ -442,6 +442,7 @@ public static class Sprache
             "grafik", "graphics",
             "arbeitsspeicher", "memory",
             "weitere infos …", "more info …",
+            "zack selbst updaten", "update zack automatically",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];

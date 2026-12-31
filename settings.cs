@@ -253,6 +253,7 @@ public partial class SettingsWindow : Window
         Pick(new[] { new[] { "de", "deutsch" }, new[] { "en", "english" } }, Config.Get("sprache", "de"), key => { Config.Set("sprache", key); return true; });
         page.Children.Add(new TextBlock { Text = Sprache.T("gilt nach einem neustart von zack"), Foreground = dim, FontSize = 12 });
         Toggle(Sprache.T("vorschau nach screenshots"), Config.Get("schnappschuss", "an") == "an", on => Config.Set("schnappschuss", on ? "an" : "aus"));
+        Toggle("zack selbst updaten", Config.Get("auto-update", "an") == "an", on => Config.Set("auto-update", on ? "an" : "aus"));
         Head("widgets");
         foreach (var k in Widgets.Kinds) { var id = k[0]; Toggle(k[1], Widgets.Shown(id), on => Widgets.Set(id, on)); }
         Head("aktive ecke unten rechts");
