@@ -57,7 +57,16 @@ public static class Widgets
     public static void Start(Island from)
     {
         island = from;
-        foreach (var k in Kinds) if (Shown(k[0])) Open(k[0]);
+        // eins nach dem anderen: sechs fenster auf einmal haben den start über eine sekunde eingefroren
+        var next = 0;
+        var one = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(180) };
+        one.Tick += delegate
+        {
+            while (next < Kinds.Length && !Shown(Kinds[next][0])) next++;
+            if (next < Kinds.Length) Open(Kinds[next++][0]);
+            else one.Stop();
+        };
+        one.Start();
         tick.Tick += delegate
         {
             // explorer neu gestartet: mit dem schreibtisch sind auch die daran hängenden widgets weg
