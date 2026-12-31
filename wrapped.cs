@@ -1,4 +1,4 @@
-// pc wrapped: zählt mit, welche programme vorne sind, was läuft und wie oft die ai was wollte.
+﻿// pc wrapped: zählt mit, welche programme vorne sind, was läuft und wie oft die ai was wollte.
 // bleibt alles in wrapped-jjjj-mm.txt im zack-ordner, nix geht ins netz
 using System;
 using System.Collections.Generic;
@@ -120,81 +120,170 @@ public static class Wrapped
 
     static Window window;
 
+    static CultureInfo Words { get { return Sprache.En ? CultureInfo.GetCultureInfo("en-US") : German; } }
+    static string L(string de, string en) { return Sprache.En ? en : de; }
+    static SolidColorBrush White(byte a) { return new SolidColorBrush(Color.FromArgb(a, 255, 255, 255)); }
+
+    // alle monate eines jahres zusammen. tage bekommen den monat davor, sonst addiert sich "der 3." aus jedem monat
+    static Dictionary<string, long> Year(string year, out int months)
+    {
+        var all = new Dictionary<string, long>();
+        months = 0;
+        for (int m = 1; m <= 12; m++)
+        {
+            var key = year + "-" + m.ToString("00");
+            if (!File.Exists(FileFor(key))) continue;
+            months++;
+            foreach (var p in Load(key))
+            {
+                var name = p.Key.StartsWith("tag|") ? "tag|" + key + "-" + p.Key.Substring(4) : p.Key;
+                all[name] = Get(all, name) + p.Value;
+            }
+        }
+        return all;
+    }
+
     public static void Show()
     {
         if (window != null) { window.Activate(); return; }
         Save();
-        var shown = DateTime.Now.ToString("yyyy-MM");
-        var d = Load(shown);
-        // am monatsanfang ist noch nix da: dann den letzten monat zeigen
-        var last = DateTime.Now.AddMonths(-1).ToString("yyyy-MM");
-        if (d.Where(p => p.Key.StartsWith("app|")).Sum(p => p.Value) < 3600 && File.Exists(FileFor(last))) { shown = last; d = Load(last); }
+        // im januar ist das neue jahr noch leer, dann das alte zeigen
+        Open(DateTime.Now.Month == 1 ? false : DateTime.Now.Month == 12);
+    }
 
-        var card = new StackPanel { Margin = new Thickness(28, 24, 28, 24) };
-        Action<string, double, byte, FontWeight> line = (text, size, alpha, weight) => card.Children.Add(new TextBlock
+    static TextBlock Line(string text, double size, byte alpha, FontWeight weight)
+    {
+        return new TextBlock { Text = text, FontSize = size, FontWeight = weight, Foreground = White(alpha), TextTrimming = TextTrimming.CharacterEllipsis };
+    }
+
+    // eine glaskachel, die über dem hintergrund schwebt
+    static Grid Tile(string head, params UIElement[] rows)
+    {
+        var s = new StackPanel { Margin = new Thickness(18, 13, 18, 14) };
+        s.Children.Add(Line(head, 12, 190, FontWeights.SemiBold));
+        foreach (var r in rows) s.Children.Add(r);
+        var tile = new Grid { Margin = new Thickness(5) };
+        tile.Children.Add(new Border { CornerRadius = new CornerRadius(22), Background = White(30), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 7, Direction = 270, Opacity = 0.3 } });
+        tile.Children.Add(s);
+        tile.Children.Add(Glas.Edge(22, 7));
+        return tile;
+    }
+
+    // weiche farbwolke, damit das glas was zum durchscheinen hat
+    static System.Windows.Shapes.Ellipse Blob(Color c, double size, double x, double y)
+    {
+        return new System.Windows.Shapes.Ellipse
         {
-            Text = text, FontSize = size, FontWeight = weight, TextTrimming = TextTrimming.CharacterEllipsis,
-            Foreground = new SolidColorBrush(Color.FromArgb(alpha, 255, 255, 255)),
-        });
-        Action<string> head = text => { line(" ", 8, 0, FontWeights.Normal); line(text, 12.5, 180, FontWeights.SemiBold); };
+            Width = size, Height = size, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(x, y, -size, -size),
+            Fill = new RadialGradientBrush(Color.FromArgb(220, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B)),
+        };
+    }
 
-        var name = DateTime.ParseExact(shown, "yyyy-MM", CultureInfo.InvariantCulture).ToString("MMMM yyyy", German).ToLowerInvariant();
-        line("pc wrapped", 34, 255, FontWeights.Bold);
-        line(name, 15, 200, FontWeights.Normal);
+    static void Open(bool year)
+    {
+        int months = 1;
+        var shown = DateTime.Now.ToString("yyyy-MM");
+        Dictionary<string, long> d;
+        string name;
+        if (year)
+        {
+            var y = (DateTime.Now.Month == 1 ? DateTime.Now.Year - 1 : DateTime.Now.Year).ToString();
+            d = Year(y, out months);
+            name = y;
+        }
+        else
+        {
+            d = Load(shown);
+            // am monatsanfang ist noch nix da: dann den letzten monat zeigen
+            var last = DateTime.Now.AddMonths(-1).ToString("yyyy-MM");
+            if (d.Where(p => p.Key.StartsWith("app|")).Sum(p => p.Value) < 3600 && File.Exists(FileFor(last))) { shown = last; d = Load(last); }
+            name = DateTime.ParseExact(shown, "yyyy-MM", CultureInfo.InvariantCulture).ToString("MMMM yyyy", Words).ToLowerInvariant();
+        }
+
+        var card = new StackPanel { Margin = new Thickness(16, 20, 16, 16) };
+        var title = new StackPanel { Margin = new Thickness(10, 0, 10, 8) };
+        title.Children.Add(Line(year ? L("dein jahr", "your year") : "pc wrapped", 34, 255, FontWeights.Bold));
+        // ehrlich sagen, wie viel vom jahr überhaupt gezählt wurde
+        title.Children.Add(Line(year ? name + "  ·  " + months + " " + (months == 1 ? L("monat gezählt", "month counted") : L("monate gezählt", "months counted")) : name, 14, 210, FontWeights.Normal));
+        card.Children.Add(title);
 
         long total = d.Where(p => p.Key.StartsWith("app|")).Sum(p => p.Value);
-        head("am rechner");
-        line(Span(total), 30, 255, FontWeights.Bold);
         var best = Top(d, "tag|", 1).FirstOrDefault();
-        if (best.Key != null) line("längster tag: der " + int.Parse(best.Key) + ". mit " + Span(best.Value), 12.5, 200, FontWeights.Normal);
+        string day = "";
+        if (best.Key != null)
+        {
+            var date = DateTime.ParseExact(year ? best.Key : shown + "-" + best.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            day = L("längster tag: ", "longest day: ") + date.ToString(Sprache.En ? "MMMM d" : "d. MMMM", Words).ToLowerInvariant() + "  ·  " + Span(best.Value);
+        }
+        card.Children.Add(Tile(L("am rechner", "screen time"), Line(Span(total), 36, 255, FontWeights.Bold), Line(day, 12.5, 200, FontWeights.Normal)));
 
-        head("deine top programme");
+        var apps = Top(d, "app|", 5).Where(x => x.Value >= 60).ToList();
+        var bars = new List<UIElement>();
+        foreach (var a in apps)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 7, 0, 0) };
+            var time = Line(Span(a.Value), 12, 200, FontWeights.Normal);
+            DockPanel.SetDock(time, System.Windows.Controls.Dock.Right);
+            row.Children.Add(time);
+            row.Children.Add(Line(a.Key, 14, 255, FontWeights.SemiBold));
+            bars.Add(row);
+            bars.Add(new Border { Height = 5, CornerRadius = new CornerRadius(2.5), Background = White(190), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(6, 320.0 * a.Value / apps[0].Value), Margin = new Thickness(0, 3, 0, 0) });
+        }
+        if (apps.Count == 0) bars.Add(Line(L("noch nix gezählt", "nothing counted yet"), 15, 200, FontWeights.Normal));
+        card.Children.Add(Tile(L("deine top programme", "your top apps"), bars.ToArray()));
+
+        var songs = new List<UIElement> { Line(Span(Get(d, "zahl|musik")), 24, 255, FontWeights.Bold) };
         int i = 1;
-        foreach (var a in Top(d, "app|", 5).Where(x => x.Value >= 60)) line(i++ + "  " + a.Key + "  ·  " + Span(a.Value), 15, 255, FontWeights.Normal);
-        if (i == 1) line("noch nix gezählt", 15, 200, FontWeights.Normal);
+        foreach (var s in Top(d, "song|", year ? 5 : 3)) songs.Add(Line(i++ + "  " + s.Key + "  ·  " + s.Value + "×", 13, 230, FontWeights.Normal));
+        card.Children.Add(Tile(L("musik", "music"), songs.ToArray()));
 
-        head("musik");
-        line(Span(Get(d, "zahl|musik")), 22, 255, FontWeights.Bold);
-        i = 1;
-        foreach (var s in Top(d, "song|", 3)) line(i++ + "  " + s.Key + "  ·  " + s.Value + "×", 13, 230, FontWeights.Normal);
+        var counts = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+        foreach (var c in new[] { new[] { "frage", L("ai fragen", "ai questions") }, new[] { "fertig", L("ai fertig", "ai finished") }, new[] { "geparkt", L("geparkt", "parked") } })
+            counts.Children.Add(Tile(c[1], Line(Get(d, "zahl|" + c[0]).ToString("N0", Words), 26, 255, FontWeights.Bold)));
+        card.Children.Add(counts);
 
-        head("deine ai");
-        line(Get(d, "zahl|frage") + "× wollte sie was von dir", 15, 255, FontWeights.Normal);
-        line(Get(d, "zahl|fertig") + "× war sie fertig", 15, 255, FontWeights.Normal);
-        line(Get(d, "zahl|geparkt") + " fenster in die insel geworfen", 15, 255, FontWeights.Normal);
+        var back = new Grid { ClipToBounds = true };
+        back.Children.Add(Blob(Color.FromRgb(150, 70, 255), 420, -140, -100));
+        back.Children.Add(Blob(Color.FromRgb(0, 190, 200), 400, 190, 190));
+        back.Children.Add(Blob(Color.FromRgb(255, 80, 160), 380, -120, 500));
+        var inner = new Grid();
+        inner.Children.Add(back);
+        inner.Children.Add(card);
+        var picture = new Border { Width = 400, CornerRadius = new CornerRadius(30), Child = inner, Background = new SolidColorBrush(Color.FromRgb(22, 18, 48)) };
+        // die wolken sollen nicht über die runden ecken stehen
+        picture.SizeChanged += delegate { inner.Clip = new RectangleGeometry(new Rect(0, 0, picture.ActualWidth, picture.ActualHeight), 30, 30); };
 
-        var picture = new Border
+        Func<string, Brush, TextBlock> button = (text, fill) => new TextBlock
         {
-            Width = 400, CornerRadius = new CornerRadius(26), Child = card,
-            Background = new LinearGradientBrush(Color.FromRgb(58, 24, 120), Color.FromRgb(8, 70, 110), 65),
-        };
-
-        Func<string, Brush, TextBlock> button = (text, back) => new TextBlock
-        {
-            Text = text, Foreground = Brushes.White, FontSize = 13.5, Background = back, Padding = new Thickness(18, 9, 18, 9),
+            Text = text, Foreground = Brushes.White, FontSize = 13.5, Background = fill, Padding = new Thickness(18, 9, 18, 9),
             Margin = new Thickness(5, 0, 5, 0), Cursor = Cursors.Hand,
         };
-        var copy = button("als bild kopieren", Config.Accent);
-        var close = button("schließen", new SolidColorBrush(Color.FromRgb(50, 50, 54)));
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
-        row.Children.Add(copy);
-        row.Children.Add(close);
+        var gray = new SolidColorBrush(Color.FromRgb(50, 50, 54));
+        var other = button(year ? L("monat", "month") : L("ganzes jahr", "whole year"), gray);
+        var copy = button(L("als bild kopieren", "copy as image"), Config.Accent);
+        var close = button(L("schließen", "close"), gray);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
+        buttons.Children.Add(other);
+        buttons.Children.Add(copy);
+        buttons.Children.Add(close);
         var all = new StackPanel();
-        all.Children.Add(picture);
-        all.Children.Add(row);
+        // auf kleinen bildschirmen verkleinern statt abschneiden
+        all.Children.Add(new Viewbox { Child = picture, MaxHeight = SystemParameters.WorkArea.Height - 70, StretchDirection = StretchDirection.DownOnly });
+        all.Children.Add(buttons);
 
-        window = new Window
+        var made = new Window
         {
             Title = "pc wrapped", WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent,
             SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FontFamily = Mac.Ui, Content = all, Topmost = true,
         };
-        window.MouseLeftButtonDown += (o, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
-        window.KeyDown += (o, e) => { if (e.Key == Key.Escape) window.Close(); };
-        window.Closed += delegate { window = null; };
-        copy.MouseLeftButtonDown += (o, e) => e.Handled = true;
-        close.MouseLeftButtonDown += (o, e) => e.Handled = true;
-        close.MouseLeftButtonUp += delegate { window.Close(); };
+        window = made;
+        made.MouseLeftButtonDown += (o, e) => { if (e.ButtonState == MouseButtonState.Pressed) made.DragMove(); };
+        made.KeyDown += (o, e) => { if (e.Key == Key.Escape) made.Close(); };
+        made.Closed += delegate { if (window == made) window = null; };
+        foreach (var b in new[] { other, copy, close }) b.MouseLeftButtonDown += (o, e) => e.Handled = true;
+        other.MouseLeftButtonUp += delegate { window = null; made.Close(); Open(!year); };
+        close.MouseLeftButtonUp += delegate { made.Close(); };
         copy.MouseLeftButtonUp += delegate
         {
             try
@@ -204,12 +293,12 @@ public static class Wrapped
                 using (var dc = visual.RenderOpen()) dc.DrawRectangle(new VisualBrush(picture), null, new Rect(0, 0, picture.ActualWidth, picture.ActualHeight));
                 shot.Render(visual);
                 Clipboard.SetImage(shot);
-                copy.Text = "kopiert ✓";
+                copy.Text = L("kopiert ✓", "copied ✓");
             }
-            catch { copy.Text = "ging nicht, nochmal"; }
+            catch { copy.Text = L("ging nicht, nochmal", "failed, try again"); }
         };
         Feder.FadeIn(all);
-        window.Show();
-        window.Activate();
+        made.Show();
+        made.Activate();
     }
 }
