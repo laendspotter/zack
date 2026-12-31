@@ -81,6 +81,7 @@ public partial class Zack : Window
         Cmd("settings", Sprache.T("zack einstellungen"), "einstellungen settings optionen anpassen schrift farbe hintergrund hotkey"),
         Cmd("umzug", Sprache.T("umzug: programme auf andere platte"), "umziehen verschieben auslagern platz speicher discord roblox laufwerk"),
         Cmd("wrapped", "pc wrapped", Sprache.T("wrapped rückblick statistik bildschirmzeit monat")),
+        Cmd("focus", Sprache.T("fokus-modus an / aus"), "fokus focus konzentrieren abdunkeln dim"),
         Cmd("lock", Sprache.T("bildschirm sperren"), "lock sperren"),
         Cmd("sleep", "standby", "sleep schlafen energie sparen"),
         Cmd("restart", Sprache.T("neu starten"), "restart reboot neustart"),
@@ -452,6 +453,7 @@ public partial class Zack : Window
             case "prev": return "\uE892";
             case "umzug": return "\uE8DE";
             case "wrapped": return "\uE9D2";
+            case "focus": return "\uE7B3";
             case "lock": return "\uE72E";
             case "sleep": return "\uE708";
             case "restart": return "\uE72C";
@@ -480,6 +482,7 @@ public partial class Zack : Window
             case "settings": if (openSettings != null) openSettings(); break;
             case "umzug": OpenUmzug(); break;
             case "wrapped": Wrapped.Show(); break;
+            case "focus": Fokus.Toggle(); break;
             case "lock": LockWorkStation(); break;
             case "sleep": WF.Application.SetSuspendState(WF.PowerState.Suspend, false, false); break;
             case "restart": Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { CreateNoWindow = true, UseShellExecute = false }); break;
@@ -939,6 +942,7 @@ public partial class Zack : Window
             walls.DropDownItems.Add(item);
         }
         menu.Items.Add(walls);
+        menu.Items.Add(Sprache.T("fokus-modus an / aus"), null, delegate { Fokus.Toggle(); });
         menu.Items.Add(Sprache.T("taskleiste kurz zeigen"), null, delegate { skin.PeekTaskbar(); });
         menu.Items.Add(Sprache.T("demo für videos (esc stoppt)"), null, delegate { StartDemo(); });
         menu.Items.Add(Sprache.T("apps neu einlesen"), null, delegate { icons.Clear(); Icons.Forget(); Index(); });

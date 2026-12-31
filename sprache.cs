@@ -393,6 +393,7 @@ public static class Sprache
             "alle neu anordnen", "tidy up all",
             "widget entfernen", "remove widget",
             "keine bilder", "no pictures",
+            "fokus-modus an / aus", "focus mode on / off",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];
