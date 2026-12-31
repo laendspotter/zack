@@ -18,7 +18,7 @@ public class Scene
     readonly List<AnimationClock> clocks = new List<AnimationClock>();
     readonly List<Action> moves = new List<Action>();
     readonly double w, h;
-    int fps = 12;       // langsames treiben braucht nicht mehr
+    int fps = 8;        // langsames treiben braucht nicht mehr
     readonly Random random = new Random(7); // fester startwert: standbild und animation sehen gleich aus
 
     public static readonly string[][] All =

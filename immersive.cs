@@ -175,7 +175,7 @@ public partial class Skin
             if (lockedOut) e.Top = e.Bottom = false;
 
             LiveWall wall;
-            if (live.TryGetValue(screen.DeviceName, out wall)) wall.Pause(e.Covered || (game && screen.Primary));
+            if (live.TryGetValue(screen.DeviceName, out wall)) wall.Pause(e.Covered || (game && screen.Primary) || SelbstUpdate.IdleMs > 60000);
 
             bar.Reveal(!e.Covered || e.Top, -Skin.BarH);
             if (e.Bottom) dockOn = screen;

@@ -316,7 +316,9 @@ public static class Widgets
             if (sweep != "gleiten") { hand.Angle = t.Second * 6; return; }
             // gleitet bis zur nächsten sekunde, statt zu springen
             var from = (t.Second + t.Millisecond / 1000.0) * 6;
-            hand.BeginAnimation(RotateTransform.AngleProperty, new global::System.Windows.Media.Animation.DoubleAnimation(from, from + 6.3, TimeSpan.FromSeconds(1.05)));
+            var glide = new global::System.Windows.Media.Animation.DoubleAnimation(from, from + 6.3, TimeSpan.FromSeconds(1.05));
+            global::System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(glide, 10); // spart cpu
+            hand.BeginAnimation(RotateTransform.AngleProperty, glide);
         };
         draw();
         refresh["uhr"] = draw;

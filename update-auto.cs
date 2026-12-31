@@ -1,4 +1,4 @@
-// selbst-update: ist auf github was neues, holt update.ps1 es, baut und startet zack neu
+﻿// selbst-update: ist auf github was neues, holt update.ps1 es, baut und startet zack neu
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -10,6 +10,16 @@ public static class SelbstUpdate
 {
     [StructLayout(LayoutKind.Sequential)] struct INPUT { public int Size; public uint Tick; }
     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref INPUT info);
+
+    // so lange hat keiner maus oder tastatur angefasst
+    public static uint IdleMs
+    {
+        get
+        {
+            var last = new INPUT { Size = 8 };
+            return GetLastInputInfo(ref last) ? (uint)Environment.TickCount - last.Tick : 0;
+        }
+    }
 
     static readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
     static string Folder { get { return AppDomain.CurrentDomain.BaseDirectory; } }
@@ -28,8 +38,7 @@ public static class SelbstUpdate
         // neues liegt bereit: nur neu starten, wenn grad keiner was macht
         if (waiting)
         {
-            var last = new INPUT { Size = 8 };
-            if (!GetLastInputInfo(ref last) || (uint)Environment.TickCount - last.Tick < 180000) return;
+            if (IdleMs < 180000) return;
             if (Island.Fullscreen(WF.Screen.PrimaryScreen)) return;
             busy = true;
             try
