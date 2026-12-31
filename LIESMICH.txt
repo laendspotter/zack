@@ -1,4 +1,4 @@
-zack: launcher + mac-look für windows
+﻿zack: launcher + mac-look für windows
 =====================================
 
 starten
@@ -16,7 +16,12 @@ braucht
 
 bedienen
   alt + leertaste     suche (apps, offene fenster, rechnen, web)
-                      rechnen: 2^10, 20% von 80, 80+20%, wurzel 144, 5 ft in m
+                      rechnen: 2^10, 20% von 80, 80+20%, wurzel 144, 5 ft in m, tage bis 24.12, kw
+                      "timer 5" startet einen timer, "um 18:30 zocken" legt eine erinnerung an
+                      "tastenkürzel" zeigt alle kürzel
+  strg + alt + ↑      mission control: alle fenster nebeneinander. klick = hin, ✕ oder w = schließen, esc = zurück
+  strg + alt + n      notiz oder erinnerung: "in 10 min pizza", "morgen 9 uhr mathe", "jeden tag um 8 zähne".
+                      ohne zeit landet die zeile im notiz-widget
   windows-taste       launchpad, bei maximiert/vollbild ein kleines popup (nur mit skin)
   v text              zwischenablage-verlauf (die letzten 30, nur im arbeitsspeicher)
   f name              dateien suchen (ab 3 buchstaben auch in der normalen suche). strg+shift+enter = im ordner zeigen
@@ -34,6 +39,7 @@ bedienen
   symbol bei der uhr  an/aus, autostart, was in der insel ist, einrichten, beenden
 
 neben der insel
+  karten oben rechts  download fertig, stick eingesteckt, erinnerungen. abschalten: einstellungen > allgemein
   immer sichtbar      einstellungen > insel: insel bleibt auch bei maximiert/vollbild (standard: aus)
   statuspunkt         rechts in der insel (insel weg = oben in der mitte): orange = mikro, grün = kamera.
                       maus drauf zeigt, welches programm. abschalten: symbol bei der uhr > in der insel

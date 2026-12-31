@@ -1,4 +1,4 @@
-// zackctl mcp: dieselben funktionen als mcp-server (stdio, eine json-zeile pro nachricht) für codex, chatgpt & co
+﻿// zackctl mcp: dieselben funktionen als mcp-server (stdio, eine json-zeile pro nachricht) für codex, chatgpt & co
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -80,6 +80,7 @@ static partial class ZackCtl
             Tool("fenster", "offene fenster mit position"),
             Tool("apps", "installierte apps suchen", "suche:string:teil des namens"),
             Tool("oeffnen", "app starten (nur bei eindeutigem treffer)", "name!:string:name der app"),
+            Tool("erinnere", "dem user eine erinnerung oder notiz anlegen (nur wenn er das will)", "text!:string:z. b. 'in 10 min pizza' oder 'um 18:30 zocken'; ohne zeit wird es eine notiz"),
             Tool("musik", "wiedergabe steuern", "aktion!:string:toggle, next oder prev"),
         };
     }
@@ -97,7 +98,7 @@ static partial class ZackCtl
             var list = choices.Cast<object>().Select(c => Convert.ToString(c).Replace(',', ' ')).ToArray();
             if (list.Length > 0) send["wahl"] = string.Join(",", list);
         }
-        if (!new[] { "status", "fertig", "frage", "fenster", "apps", "oeffnen", "musik" }.Contains(tool)) return "{\"ok\":false,\"fehler\":\"unbekanntes tool\"}";
+        if (!new[] { "status", "fertig", "frage", "fenster", "apps", "oeffnen", "musik", "erinnere" }.Contains(tool)) return "{\"ok\":false,\"fehler\":\"unbekanntes tool\"}";
         try
         {
             var answer = Send(send, 2000);
