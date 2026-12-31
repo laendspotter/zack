@@ -1,0 +1,13 @@
+# nur quellcode. alles andere (einstellungen, logs, bilder, exe, lokale notizen) bleibt auf dem pc
+/*
+!/.gitignore
+!/README.md
+!/LIESMICH.txt
+!/*.cs
+!/build.ps1
+!/packen.ps1
+!/zuruecksetzen.ps1
+!/zuruecksetzen.cmd
+!/app.manifest
+!/zack.ico
+!/fonts/

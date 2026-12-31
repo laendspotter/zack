@@ -1,0 +1,119 @@
+zack: launcher + mac-look für windows
+=====================================
+
+starten
+  1. zip komplett entpacken (nicht aus dem zip heraus starten), z. b. nach Dokumente\zack
+  2. zack.exe doppelklicken
+  3. beim ersten start kommt eine einführung, in der du alles einstellst. nach updates zeigt sie nur das neue.
+  nochmal doppelklicken, während zack läuft, öffnet die suche.
+
+  die exe ist nicht signiert. windows kann deshalb warnen ("der computer wurde durch windows geschützt").
+  nur starten, wenn du der person vertraust, die dir das geschickt hat.
+  der quellcode liegt dabei, du kannst reinschauen und selber bauen (quellcode\build.ps1).
+
+braucht
+  windows 11 oder windows 10 ab version 1809. sonst nix zu installieren.
+
+bedienen
+  alt + leertaste     suche (apps, offene fenster, rechnen, web)
+                      rechnen: 2^10, 20% von 80, 80+20%, wurzel 144, 5 ft in m
+  windows-taste       launchpad, bei maximiert/vollbild ein kleines popup (nur mit skin)
+  v text              zwischenablage-verlauf (die letzten 30, nur im arbeitsspeicher)
+  f name              dateien suchen (ab 3 buchstaben auch in der normalen suche). strg+shift+enter = im ordner zeigen
+  limit               wie viel claude und codex noch übrig ist (claude: einmal "claude" im terminal anmelden)
+  datei auf die insel ablage: parkt rechts daneben, von da woanders reinziehen
+                      downloads erscheinen an der gleichen stelle. kopfhörer/controller melden sich mit akku
+  insel oben          musik und anrufe. drüberfahren = aufklappen, mit liedtext bei apple music und spotify
+  mausrad über text   liedtext früher oder später
+  kleine insel        so klein wie möglich, wächst mit jedem ding: anruf (app-logo), musik, ai, timer
+  leere insel         drüberfahren = uhr, datum, akku und timer (5, 10, 25 min)
+  maximiert/vollbild  alles weg. oben: maus kurz still am rand lassen (nach einem klick erst wieder weg vom rand). unten: mitte, wo das dock liegt
+  hintergrund         im symbol bei der uhr, auch drei animierte
+  einstellungen       symbol bei der uhr oder in der suche "einstellungen": schrift, akzentfarbe (hex/rgb),
+                      dock, insel, tastenkombi, suchmaschine
+  symbol bei der uhr  an/aus, autostart, was in der insel ist, einrichten, beenden
+
+neben der insel
+  immer sichtbar      einstellungen > insel: insel bleibt auch bei maximiert/vollbild (standard: aus)
+  statuspunkt         rechts in der insel (insel weg = oben in der mitte): orange = mikro, grün = kamera.
+                      maus drauf zeigt, welches programm. abschalten: symbol bei der uhr > in der insel
+  handy-dateien       was über localsend ankommt, erscheint rechts (localsend muss laufen und den verlauf speichern).
+                      rechtsklick auf eine datei dort = mit localsend ans handy schicken
+  fenster parken      fenster oben an der insel loslassen. rechts anklicken holt es zurück
+  pc-werte            cpu, ram, gpu (nur nvidia), ping. standardmäßig aus: einstellungen > insel
+  wrapped             in der suche "wrapped": dein monat als karte zum kopieren
+
+umzug (platz auf c: schaffen)
+  in der suche "umzug" oder in den einstellungen > allgemein. ordner anhaken (discord, roblox ... oder "anderer ordner"),
+  ziel wählen, fertig. die dateien ziehen um, am alten platz bleibt eine verknüpfung, das programm merkt nix.
+  "zurückholen" macht es rückgängig. die zielplatte muss dann immer dran sein. zack zu löschen ändert daran nix.
+
+für ai (claude, gpt ...)
+  zackctl.exe zeigt in der insel, was die ai grad macht, mit balken, fertig- und frage-meldung.
+  fragen mit buttons: zackctl frage "welche farbe?" --wahl "rot,blau" und du klickst die antwort oben an.
+  zuruf und stopp: über die insel fahren. "zuruf" (oder in der suche "> text") kommt beim nächsten schritt
+  bei der ai an, "stopp" lässt keine neuen tools mehr zu, bis du "weiter" klickst (braucht die hooks).
+  ampel: ändert claude grad eine datei, darf codex sie erst nach dessen auftrag anfassen (und umgekehrt).
+  "→ codex" / "→ claude": gibt die aufgabe an die andere ai weiter und stoppt die erste. nur auf klick.
+  fragen beim zocken: bei vollbild erscheint oben ein punkt, antworten mit strg+alt+numpad 1-4
+  (ohne numpad: strg+alt+shift+1-4). läuft musik, wird sie bei einer frage kurz leiser.
+  codex / chatgpt work: in C:\Users\<du>\.codex\config.toml eintragen
+    [mcp_servers.zack]
+    command = 'C:\pfad\zu\zack\zackctl.exe'
+    args = ["mcp", "--wer", "gpt"]
+    tool_timeout_sec = 330
+  claude code von selbst melden lassen: "zackctl hooks" ausführen und den "hooks"-teil in
+  C:\Users\<du>\.claude\settings.json eintragen.
+  befehle: zackctl hilfe, anleitung für die ai: AGENTS.md. abschalten: symbol bei der uhr > in der insel > ai-status.
+  einrichten geht am einfachsten über einstellungen > ai: prompt kopieren, bei der ai einfügen.
+  dort auch: testmeldung, ton (xp, windows, aus), detailzeile unterm balken (--info). xp braucht ein sound-pack in windows\media\winxp.
+
+ladescreen
+  beim start wischt ein lichtstreifen leiste, hintergrund und dock frei, dann ton und banner.
+  einstellungen > ladescreen: themes (licht, süß, neon, ozean, sunset, matrix, weltraum, winter), farbe, bildrate, tempo, breite, text, ton, an/aus. klick drauf bricht ab.
+  eigener weg: "pfad zeichnen", mit gedrückter maustaste malen, enter.
+
+ai einrichten (einmal pro ai)
+  diesen text in die globale anleitung der ai kopieren und den pfad zu zackctl.exe anpassen:
+    claude code:  C:\Users\<du>\.claude\CLAUDE.md
+    codex (gpt):  C:\Users\<du>\.codex\AGENTS.md
+  ----
+  ## zack (status für den user)
+  du arbeitest auf einem pc mit zack. der user sieht oben in der insel, was du machst.
+  programm: "C:\pfad\zu\zack\zackctl.exe" (hilfe: zackctl hilfe, antwort ist json)
+  - am anfang und bei jedem schritt: zackctl status "was du machst" --schritt 2/5 --wer gpt
+  - wenn fertig: zackctl fertig "was fertig ist" --wer gpt
+  - wenn du den user brauchst: zackctl frage "worauf du wartest" --wer gpt
+  - pc: zackctl fenster | info | apps <suche> | oeffnen "name" | musik toggle
+  texte kurz, fortschritt ehrlich. läuft zack nicht (exit 2), einfach weiterarbeiten.
+  ----
+  bei claude statt "--wer gpt" einfach "--wer claude" schreiben.
+  testen: zackctl fertig "hallo" -> die insel klappt auf und macht einen ton.
+
+was zack am pc ändert (nur mit skin)
+  taskleiste wird versteckt, hintergrundbild wird getauscht.
+  beim ausschalten oder beenden wird beides zurückgestellt.
+  diashow oder windows-blickpunkt als hintergrund musst du danach selber wieder auswählen.
+  wenn mal was hängt: zuruecksetzen.cmd doppelklicken.
+
+was ins internet geht
+  liedtexte: titel, künstler und songlänge an lrclib.net, nur wenn du die insel aufklappst
+  "im web suchen": nur wenn du es anklickst
+  ai-limits: zack startet alle 5 minuten dein installiertes codex bzw. claude code, die fragen dann bei
+             openai / anthropic nach. nur wenn du die programme hast. abschalten: einstellungen > insel > ai-limits
+  nicht ins internet gehen dateisuche (liste der dateinamen nur im arbeitsspeicher) und zwischenablage-verlauf
+  ping: nur wenn pc-werte an sind und du die karte offen hast, an 1.1.1.1
+  wrapped zählt programme, songs und ai-meldungen nur lokal mit (wrapped-*.txt). abschalten: einstellungen > insel
+  sonst nix.
+
+demo für videos
+  im zack-menü oder mit "zackctl demo". 3 sekunden countdown, dann zeigt zack alles von selbst.
+  alles andere ist zugedeckt, nur leiste und dock bleiben sichtbar. windows "nicht stören" vorher anmachen. esc stoppt.
+
+wenn was nicht geht
+  im zack-ordner liegt dann meist eine fehler.txt. die mitschicken.
+
+entfernen
+  zack beenden (vorher "mit windows starten" ausmachen), ordner löschen. fertig.
+
+schrift: Inter (SIL Open Font License, siehe fonts\LICENSE.txt)
