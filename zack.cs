@@ -1054,6 +1054,7 @@ public partial class Zack : Window
         Widgets.Start(island);
         Schnappschuss.Start();
         Merker.Start();
+        Karte.Start();
         SelbstUpdate.Start();
         winKey = new WinKey(() => skin.Active, () => Dispatcher.BeginInvoke((Action)delegate
         {

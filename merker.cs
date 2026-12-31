@@ -19,7 +19,7 @@ public static class Merker
     static readonly string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "erinnerungen.txt");
     static readonly string notes = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "notiz.txt");
     static List<Item> items;
-    static readonly Dictionary<Item, Window> showing = new Dictionary<Item, Window>();
+    static readonly HashSet<Item> showing = new HashSet<Item>();
     static readonly DispatcherTimer check = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
     static Window input;
 
@@ -54,7 +54,7 @@ public static class Merker
     {
         check.Tick += delegate
         {
-            foreach (var i in All.Where(x => x.When <= DateTime.Now && !showing.ContainsKey(x)).ToList()) Ring(i);
+            foreach (var i in All.Where(x => x.When <= DateTime.Now && !showing.Contains(x)).ToList()) Ring(i);
         };
         check.Start();
     }
@@ -206,7 +206,7 @@ public static class Merker
         return said;
     }
 
-    static Border Card(UIElement content, double width)
+    public static Border Card(UIElement content, double width)
     {
         return new Border
         {
@@ -216,7 +216,7 @@ public static class Merker
         };
     }
 
-    static Window Float(UIElement content)
+    public static Window Float(UIElement content)
     {
         return new Window
         {
@@ -225,7 +225,7 @@ public static class Merker
         };
     }
 
-    static TextBlock Line(string text, double size, double alpha)
+    public static TextBlock Line(string text, double size, double alpha)
     {
         return new TextBlock { Text = text, FontSize = size, Foreground = new SolidColorBrush(Color.FromArgb((byte)(alpha * 255), 255, 255, 255)), TextWrapping = TextWrapping.Wrap };
     }
@@ -301,54 +301,27 @@ public static class Merker
         return row;
     }
 
-    static Border Button(string text, bool main, Action click)
-    {
-        var button = new Border
-        {
-            CornerRadius = new CornerRadius(9), Padding = new Thickness(14, 5, 14, 6), Margin = new Thickness(8, 0, 0, 0), Cursor = Cursors.Hand,
-            Background = main ? Config.Accent : new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), Child = Line(text, 12, 1),
-        };
-        button.MouseLeftButtonUp += delegate { click(); };
-        return button;
-    }
-
-    // mitteilung oben rechts, bleibt bis man was drückt. nimmt nie den fokus weg
+    // mitteilung oben rechts, bleibt bis man was drückt
     static void Ring(Item item)
     {
-        var stack = new StackPanel();
-        stack.Children.Add(Line("⏰ " + Sprache.T("erinnerung") + " · " + Stamp(item.When), 11, 0.55));
-        var text = Line(item.Text, 15, 1);
-        text.Margin = new Thickness(0, 4, 0, 10);
-        stack.Children.Add(text);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        stack.Children.Add(buttons);
-        var card = Card(stack, 320);
-        var window = Float(card);
-        window.Title = "zack erinnerung";
-        window.ShowActivated = false;
-        window.Left = SystemParameters.WorkArea.Right - 372;
-        window.Top = SystemParameters.WorkArea.Top + 30 + showing.Count * 124;
-        buttons.Children.Add(Button("+10 min", false, () =>
-        {
-            item.When = DateTime.Now.AddMinutes(10);
-            Save();
-            showing.Remove(item);
-            window.Close();
-        }));
-        buttons.Children.Add(Button(Sprache.T("erledigt"), true, () =>
-        {
-            // wiederholende rücken zum nächsten termin weiter
-            if (item.Every == "") All.Remove(item);
-            else
-                do item.When = item.When.AddDays(item.Every == "w" ? 7 : 1);
-                while (item.When <= DateTime.Now);
-            Save();
-            showing.Remove(item);
-            window.Close();
-        }));
-        showing[item] = window;
-        window.Show();
-        Feder.FadeIn(card);
+        showing.Add(item);
+        Karte.Show("⏰ " + Sprache.T("erinnerung") + " · " + Stamp(item.When), item.Text, 0,
+            Karte.Button("+10 min", () =>
+            {
+                item.When = DateTime.Now.AddMinutes(10);
+                Save();
+                showing.Remove(item);
+            }),
+            Karte.Button(Sprache.T("erledigt"), () =>
+            {
+                // wiederholende rücken zum nächsten termin weiter
+                if (item.Every == "") All.Remove(item);
+                else
+                    do item.When = item.When.AddDays(item.Every == "w" ? 7 : 1);
+                    while (item.When <= DateTime.Now);
+                Save();
+                showing.Remove(item);
+            }));
         SystemSounds.Asterisk.Play();
     }
 }

@@ -290,6 +290,9 @@ public partial class SettingsWindow : Window
         page.Children.Add(new TextBlock { Text = Sprache.T("gilt nach einem neustart von zack"), Foreground = dim, FontSize = 12 });
         Toggle(Sprache.T("vorschau nach screenshots"), Config.Get("schnappschuss", "an") == "an", on => Config.Set("schnappschuss", on ? "an" : "aus"));
         Toggle("zack selbst updaten", Config.Get("auto-update", "an") == "an", on => Config.Set("auto-update", on ? "an" : "aus"));
+        Head("mitteilungen");
+        Toggle(Sprache.T("karte, wenn ein download fertig ist"), Config.Get("download-karte", "an") == "an", on => Config.Set("download-karte", on ? "an" : "aus"));
+        Toggle(Sprache.T("karte, wenn ein stick eingesteckt wird"), Config.Get("stick-karte", "an") == "an", on => Config.Set("stick-karte", on ? "an" : "aus"));
         Head("widgets");
         foreach (var k in Widgets.Kinds) { var id = k[0]; Toggle(k[1], Widgets.Shown(id), on => Widgets.Set(id, on)); }
         Option("mission control mit strg+alt+pfeil hoch", "mission-taste", "an", Zack.ExtraKeys, "an", "an", "aus", "aus");

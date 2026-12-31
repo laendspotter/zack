@@ -471,6 +471,12 @@ public static class Sprache
             "täglich", "daily",
             "jede woche", "weekly",
             "anlegen  ↵", "create  ↵",
+            "mitteilungen", "notifications",
+            "karte, wenn ein download fertig ist", "card when a download finishes",
+            "karte, wenn ein stick eingesteckt wird", "card when a usb drive is plugged in",
+            "im ordner", "show in folder",
+            "öffnen", "open",
+            "stick eingesteckt", "drive connected",
             "vorschau abspielen", "play preview", "pfad zeichnen", "draw path", "sprache", "language", "gilt nach einem neustart von zack", "applies after restarting zack",
         };
         for (int i = 0; i < pairs.Length; i += 2) map[pairs[i]] = pairs[i + 1];
