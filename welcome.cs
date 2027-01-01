@@ -26,6 +26,12 @@ public partial class SettingsWindow
 
     readonly List<Step> steps = new List<Step>();
     bool wantAuto, wantSkin, finished, fresh;
+    readonly Dictionary<string, bool> widgetChoices = new Dictionary<string, bool>();
+    string SearchKey()
+    {
+        string key = hooks.ActiveKey == null ? Config.Get("hotkey", "alt") : hooks.ActiveKey();
+        return Sprache.T((Hotkeys.FirstOrDefault(k => k[0] == key) ?? Hotkeys[0])[1]);
+    }
     int at;
     Border next, back;
     Action drop; // nimmt den schwarzen vorhang wieder weg
@@ -33,7 +39,7 @@ public partial class SettingsWindow
     public SettingsWindow(Hooks hooks, bool isNew) : this(hooks)
     {
         fresh = isNew;
-        Title = "willkommen bei zack";
+        Title = Sprache.T("willkommen bei zack");
         Width = 780;
         Height = Math.Min(620, SystemParameters.WorkArea.Height - 40);
         wantAuto = hooks.AutoStart();
@@ -71,7 +77,7 @@ public partial class SettingsWindow
             Activate();
             Focus();
         };
-        KeyDown += (o, e) => { if (e.Key == Key.Enter && !(e.OriginalSource is TextBox)) Advance(); };
+        KeyDown += (o, e) => { if (e.Key == Key.Enter && !e.IsRepeat && !(e.OriginalSource is TextBox)) { e.Handled = true; Advance(); } };
         // zum vorführen und testen: klickt sich selber durch
         if (Environment.GetEnvironmentVariable("ZACK_TOUR") == "1")
         {
@@ -82,27 +88,52 @@ public partial class SettingsWindow
                 else if (at == steps.Count - 1 && fresh && !taught) { Tutorial(); Go(at + 1); }
                 else Advance();
             };
+            Closed += delegate { tour.Stop(); };
             tour.Start();
         }
     }
 
     void Advance() { if (at == steps.Count - 1) Finish(); else Go(at + 1); }
 
-    void Add(string name, string title, string text, Action build) { steps.Add(new Step { Name = name, Title = Sprache.T(title), Text = Sprache.T(text), Build = build }); }
+    void Add(string name, string title, string text, Action build) { steps.Add(new Step { Name = name, Title = title, Text = text, Build = build }); }
 
     void Plan()
     {
         if (fresh)
         {
-            Add("hallo", "hallo, ich bin zack \u2661", "schön, dass du da bist. wir richten alles kurz zusammen ein. du kannst später jede sache in den einstellungen ändern.", Hearts);
+            Add("hallo", "hallo, ich bin zack \u2661", "schön, dass du da bist. wir richten alles kurz zusammen ein. du kannst später jede sache in den einstellungen ändern.", () => { LanguagePicker(true); Hearts(); });
             Add("start", "wie soll ich starten?", "der mac-skin versteckt die taskleiste und wechselt das hintergrundbild. beim beenden ist alles wieder wie vorher.", () =>
             {
                 Toggle("mac-skin (leiste, dock, schreibtisch)", wantSkin, on => wantSkin = on);
                 Toggle("mit windows starten", wantAuto, on => wantAuto = on);
+                Toggle("liquid glass (dickes 3d-glas)", Glas.On, Glas.Set);
+                Head("suche öffnen mit");
+                var note = new TextBlock { Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+                Pick(Hotkeys, hooks.ActiveKey == null ? Config.Get("hotkey", "alt") : hooks.ActiveKey(), key =>
+                {
+                    bool ok = hooks.SetHotkey(key);
+                    note.Text = ok ? "" : Sprache.T("die kombi benutzt schon ein anderes programm");
+                    return ok;
+                });
+                page.Children.Add(note);
             });
             Add("farben", "deine farbe, deine schrift", "gilt für suche, dock und menüs.", Looks);
             Add("hintergrund", "such dir einen hintergrund aus", "sichtbar mit mac-skin. die animierten bewegen sich.", Walls);
-            Add("insel", "die insel oben", "musik, anrufe, timer, und was die ai grad macht.", IslandPage);
+            Add("widgets", "deine widgets", "wähle, was nach der einrichtung auf dem desktop erscheint. widgets funktionieren auch ohne mac-skin.", () =>
+            {
+                foreach (var item in Widgets.Kinds)
+                {
+                    string id = item[0];
+                    bool on;
+                    if (!widgetChoices.TryGetValue(id, out on)) on = Widgets.Shown(id);
+                    Toggle(item[1], on, value => widgetChoices[id] = value);
+                }
+            });
+            Add("insel", "die insel oben", "musik, anrufe, timer, und was die ai grad macht.", () =>
+            {
+                Hint(Sprache.T("für ai-meldungen in den einstellungen unter ai den passenden prompt kopieren."));
+                IslandPage();
+            });
         }
         else
         {
@@ -118,14 +149,14 @@ public partial class SettingsWindow
         {
             Add("tutorial?", "alles bereit \u2661", "willst du noch ein kurzes tutorial? vier seiten, was zack alles kann.", () =>
             {
-                Hearts();
+                Tip(SearchKey(), "suche öffnen, tippen, enter. esc leert zuerst das feld und schließt dann.");
                 var ask = Pill("ja, zeig mir alles", false, () => { Tutorial(); Go(at + 1); });
                 ask.HorizontalAlignment = HorizontalAlignment.Center;
                 ask.Margin = new Thickness(0, 34, 0, 0);
                 if (!taught) page.Children.Add(ask);
             });
         }
-        else Add("fertig", "alles bereit \u2661", "alt + leertaste öffnet die suche. einstellungen findest du am symbol bei der uhr.", Hearts);
+        else Add("fertig", "alles bereit \u2661", "einstellungen findest du am symbol bei der uhr.", () => { Tip(SearchKey(), "suche öffnen, tippen, enter. esc leert zuerst das feld und schließt dann."); Hearts(); });
     }
 
     // die ton-auswahl, auch ohne die ganze insel-seite
@@ -176,6 +207,8 @@ public partial class SettingsWindow
 
     void Go(int to)
     {
+        Title = Sprache.T("willkommen bei zack");
+        ((TextBlock)back.Child).Text = Sprache.T("zurück");
         at = Math.Max(0, Math.Min(steps.Count - 1, to));
         var step = steps[at];
         nav.Children.Clear();
@@ -193,8 +226,8 @@ public partial class SettingsWindow
             nav.Children.Add(row);
         }
         page.Children.Clear();
-        page.Children.Add(new TextBlock { Text = step.Title, FontSize = 24, FontWeight = FontWeights.SemiBold, Foreground = fg, TextWrapping = TextWrapping.Wrap });
-        page.Children.Add(new TextBlock { Text = step.Text, FontSize = 13.5, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14) });
+        page.Children.Add(new TextBlock { Text = Sprache.T(step.Title), FontSize = 24, FontWeight = FontWeights.SemiBold, Foreground = fg, TextWrapping = TextWrapping.Wrap });
+        page.Children.Add(new TextBlock { Text = Sprache.T(step.Text), FontSize = 13.5, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14) });
         step.Build();
         scroll.ScrollToTop();
         ((TextBlock)next.Child).Text = Sprache.T(at == steps.Count - 1 ? "los gehts \u2661" : "weiter \u2661");
@@ -223,9 +256,13 @@ public partial class SettingsWindow
 
     void Finish()
     {
+        if (finished) return;
+        if (fresh)
+            foreach (var item in widgetChoices)
+                Config.Set("widget-" + item.Key, item.Value ? "an" : "aus");
         Remember();
         // das große reveal: erst schwarz drüber, dann darunter alles umstellen, dann aufwischen
-        var reveal = global::Intro.On && SystemParameters.ClientAreaAnimation ? global::Intro.Reveal() : null;
+        var reveal = (!fresh || wantSkin) && global::Intro.On && SystemParameters.ClientAreaAnimation ? global::Intro.Reveal() : null;
         Close();
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)delegate
         {

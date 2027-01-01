@@ -1,9 +1,10 @@
-﻿// liedtexte unter der insel, von lrclib.net (freie datenbank, kein konto)
+// liedtexte unter der insel, von lrclib.net (freie datenbank, kein konto)
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -239,6 +240,8 @@ public partial class Island
         if (want && shownKey != songKey) LoadLyrics();
     }
 
+    readonly Dictionary<string, Task<Lyrics>> loadingLyrics = new Dictionary<string, Task<Lyrics>>();
+
     async void LoadLyrics()
     {
         var key = shownKey = songKey;
@@ -246,14 +249,23 @@ public partial class Island
         if (!lyricsCache.TryGetValue(key, out found))
         {
             ShowLyrics(null, Sprache.T("text wird geladen …"));
+            // Bei erneutem Öffnen übernimmt der laufende Abruf die Anzeige.
+            if (loadingLyrics.ContainsKey(key)) return;
             string title = songTitle, artist = songArtist;
             double duration = songDur;
-            try { found = await Task.Run(() => Lyrics.Load(title, artist, duration)); }
+            try
+            {
+                var request = Task.Run(() => Lyrics.Load(title, artist, duration));
+                loadingLyrics.Add(key, request);
+                found = await request;
+            }
             catch
             {
                 if (shownKey == key) ShowLyrics(null, Sprache.T("text grad nicht erreichbar"));
                 return;
             }
+            finally { loadingLyrics.Remove(key); }
+            if (lyricsCache.Count >= 64) lyricsCache.Remove(lyricsCache.Keys.First());
             lyricsCache[key] = found;
         }
         if (shownKey == key) ShowLyrics(found, found.Note);
@@ -346,6 +358,7 @@ public partial class Island
 
     void ScrollLyrics(double y, int ms)
     {
-        Animate(lyricsScroll, TranslateTransform.YProperty, y, ms);
+        Feder.To(lyricsScroll, TranslateTransform.YProperty, y, ms / 1000.0, 1);
     }
 }
+

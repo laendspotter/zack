@@ -20,7 +20,7 @@ using WF = System.Windows.Forms;
 
 public partial class Intro
 {
-    public const string Welcome = "herzlich willkommen auf deinem desktop";
+    public static string Welcome { get { return Sprache.T("herzlich willkommen auf deinem desktop"); } }
 
     [DllImport("winmm.dll")] static extern int timeBeginPeriod(int ms); // genaue pausen, sonst nur ~64 pro sekunde
     [DllImport("winmm.dll")] static extern int timeEndPeriod(int ms);

@@ -261,9 +261,11 @@ public class ControlCenter : Window
 {
     Border micDisc;
     TextBlock micGlyph;
+    readonly TextBlock percent = new TextBlock { HorizontalAlignment = HorizontalAlignment.Right, FontSize = 12.5, FontWeight = FontWeights.SemiBold };
+    readonly Grid sound = new Grid { Width = Slider, Height = 26, Background = Brushes.Transparent, Focusable = true, Cursor = Cursors.Hand };
     readonly Ellipse knob = new Ellipse { Width = 22, Height = 22, Fill = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left };
     readonly Rectangle level = new Rectangle { Height = 8, RadiusX = 4, RadiusY = 4, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false };
-    const double W = 336, Slider = 268, Bar = 124, Tall = 362;
+    const double W = 336, Slider = 268, Bar = 124, Tall = 438;
     // pro glasstück zwei ausschnitte vom bild dahinter: fläche und vergrößerter rand
     readonly List<Tuple<FrameworkElement, ImageBrush, ImageBrush>> pieces = new List<Tuple<FrameworkElement, ImageBrush, ImageBrush>>();
     ImageSource blurred;
@@ -274,7 +276,7 @@ public class ControlCenter : Window
     readonly ImageBrush songArt = new ImageBrush { Stretch = Stretch.UniformToFill };
     readonly DispatcherTimer refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
     TextBlock play;
-    static readonly Brush dimText = new SolidColorBrush(Color.FromArgb(175, 255, 255, 255));
+    readonly Brush dimText = new SolidColorBrush(Color.FromArgb(175, 255, 255, 255));
     readonly Rectangle played = new Rectangle { Height = 4, RadiusX = 2, RadiusY = 2, HorizontalAlignment = HorizontalAlignment.Left };
 
     public ControlCenter(Island island)
@@ -293,6 +295,7 @@ public class ControlCenter : Window
         FontFamily = Mac.Ui;
         bool light = Skin.Light();
         fg = light ? Brushes.Black : Brushes.White;
+        if (light) dimText = new SolidColorBrush(Color.FromArgb(180,0,0,0));
         tile = new SolidColorBrush(light ? Color.FromArgb(150, 255, 255, 255) : Color.FromArgb(60, 255, 255, 255));
 
         // ebenen wie beim mac: jedes modul schwebt für sich, knöpfe und regler liegen nochmal darüber
@@ -300,7 +303,7 @@ public class ControlCenter : Window
 
         var top = new Grid { Height = 160 };
         var net = new StackPanel { Width = 152, HorizontalAlignment = HorizontalAlignment.Left };
-        net.Children.Add(Pill("\uE701", "WLAN", false, "ms-settings:network-wifi"));
+        net.Children.Add(Pill("\uE701", Sprache.En ? "Wi-Fi" : "WLAN", false, "ms-settings:network-wifi"));
         net.Children.Add(Pill("\uE702", "Bluetooth", true, "ms-settings:bluetooth"));
         top.Children.Add(net);
 
@@ -353,9 +356,36 @@ public class ControlCenter : Window
         round.Children.Add(Round(Mac.Glyph("\uE708", 19, fg), "Nicht stören", () => Mac.Open("ms-settings:quiethours")));
         round.Children.Add(Round(Mac.Glyph("\uE722", 19, fg), "Bildschirmfoto", () => { Leave(); Mac.Open("ms-screenclip:"); }));
         all.Children.Add(round);
+        var extra = new Grid { Height = 64, Margin = new Thickness(0,5,0,7) };
+        var mix = Round(Mac.Glyph("\uE9E9",19,fg), "Mixer", () => Mac.Open("ms-settings:apps-volume"));
+        mix.HorizontalAlignment = HorizontalAlignment.Left;
+        mix.Margin = new Thickness(4,0,0,0);
+        extra.Children.Add(mix);
+        var project = Round(Mac.Glyph("\uEBC6",19,fg), "Projizieren", () => Mac.Open("DisplaySwitch.exe"));
+        project.HorizontalAlignment = HorizontalAlignment.Left;
+        project.Margin = new Thickness(84,0,0,0);
+        extra.Children.Add(project);
+        var line = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        var moon = Raised(new Border { CornerRadius = new CornerRadius(18), Width = 36, Height = 36, Child = Mac.Glyph("\uE708",17,Brushes.White) });
+        var state = new TextBlock { Foreground = fg, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(10,0,0,0), VerticalAlignment = VerticalAlignment.Center };
+        line.Children.Add(moon);
+        line.Children.Add(state);
+        Action updateFocus = () => {
+            moon.Background = Fokus.On ? (Brush)Config.Accent : tile;
+            state.Text = Sprache.T("Fokus") + "  " + Sprache.T(Fokus.On ? "an" : "aus");
+        };
+        updateFocus();
+        radios.Add(updateFocus);
+        var focus = Piece(32,6,line);
+        focus.Width = 152;
+        focus.HorizontalAlignment = HorizontalAlignment.Right;
+        extra.Children.Add(Press(focus, () => { Fokus.Toggle(); updateFocus(); }));
+        all.Children.Add(extra);
 
         // ton: dicker balken mit griff, der eine ebene höher liegt
-        var sound = new Grid { Width = Slider, Height = 26, Background = Brushes.Transparent };
+        percent.Foreground = fg;
+        sound.ToolTip = Sprache.En ? "Volume · scroll or use arrow keys" : "Lautstärke · Mausrad oder Pfeiltasten";
+        System.Windows.Automation.AutomationProperties.SetName(sound, Sprache.T("Ton"));
         sound.Children.Add(new Rectangle { Height = 8, RadiusX = 4, RadiusY = 4, Fill = new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)) });
         level.Fill = Brushes.White;
         sound.Children.Add(level);
@@ -363,16 +393,35 @@ public class ControlCenter : Window
         sound.Children.Add(knob);
         MouseEventHandler drag = (o, e) =>
         {
-            if (e.LeftButton != MouseButtonState.Pressed) return;
+            if (!sound.IsMouseCaptured || e.LeftButton != MouseButtonState.Pressed) return;
             Audio.Volume = (float)Math.Max(0, Math.Min(1, (e.GetPosition(sound).X - 13) / (Slider - 26)));
             Level();
         };
         sound.MouseMove += drag;
-        sound.MouseLeftButtonDown += (o, e) => { sound.CaptureMouse(); drag(o, e); };
+        sound.MouseLeftButtonDown += (o, e) => { sound.Focus(); sound.CaptureMouse(); drag(o, e); };
+        sound.MouseWheel += (o, e) =>
+        {
+            AdjustVolume(e.Delta / 120.0 * 0.02);
+            e.Handled = true;
+        };
+        sound.KeyDown += (o, e) =>
+        {
+            if (e.Key == Key.Right || e.Key == Key.Up) AdjustVolume(0.02);
+            else if (e.Key == Key.Left || e.Key == Key.Down) AdjustVolume(-0.02);
+            else return;
+            e.Handled = true;
+        };
         sound.MouseLeftButtonUp += delegate { sound.ReleaseMouseCapture(); };
         all.Children.Add(Card("Ton", sound));
 
-        refresh.Tick += delegate { if (IsVisible) Song(); else refresh.Stop(); };
+        refresh.Tick += delegate
+        {
+            if (!IsVisible) { refresh.Stop(); return; }
+            Song();
+            if (!sound.IsMouseCaptured) Level();
+            Mic();
+            updateFocus();
+        };
 
         var layers = new Grid { Background = Brushes.Transparent };
         layers.Children.Add(all);
@@ -453,7 +502,7 @@ public class ControlCenter : Window
     {
         ImageBrush back = new ImageBrush(), rim = new ImageBrush();
         back.ViewboxUnits = rim.ViewboxUnits = BrushMappingMode.RelativeToBoundingBox;
-        var piece = Glas.Piece(radius, depth, back, rim, Color.FromArgb(135, 22, 24, 32), content);
+        var piece = Glas.Piece(radius, depth, back, rim, fg == Brushes.Black ? Color.FromArgb(155,245,248,255) : Color.FromArgb(135, 22, 24, 32), content);
         pieces.Add(Tuple.Create((FrameworkElement)piece, back, rim));
         return piece;
     }
@@ -478,7 +527,10 @@ public class ControlCenter : Window
     Border Card(string name, UIElement content)
     {
         var s = new StackPanel();
-        if (name != null) s.Children.Add(new TextBlock { Text = Sprache.T(name), Foreground = fg, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        var heading = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        heading.Children.Add(new TextBlock { Text = Sprache.T(name), Foreground = fg, FontSize = 12.5, FontWeight = FontWeights.SemiBold });
+        heading.Children.Add(percent);
+        s.Children.Add(heading);
         s.Children.Add(content);
         s.Margin = new Thickness(22, 11, 22, 10);
         return new Border { Child = Piece(28, 6, s) };
@@ -492,7 +544,7 @@ public class ControlCenter : Window
         songArt.ImageSource = title == null ? null : island.NowCover;
         play.Text = title != null && island.NowPlaying ? "\uF8AE" : "\uF5B0";
         double dur = title == null ? 0 : island.NowLength, pos = island.NowPos;
-        played.Width = dur > 0 ? Bar * Math.Min(1, pos / dur) : 0;
+        played.Width = dur > 0 ? Bar * Math.Max(0, Math.Min(1, pos / dur)) : 0;
     }
 
     void Mic()
@@ -502,9 +554,17 @@ public class ControlCenter : Window
         micGlyph.Foreground = off ? Brushes.Black : fg;
         micGlyph.Text = off ? "\uEC54" : "\uE720";
     }
+    void AdjustVolume(double delta)
+    {
+        Audio.Volume = (float)Math.Max(0, Math.Min(1, Audio.Volume + delta));
+        Level();
+    }
+
     void Level()
     {
-        double x = Audio.Volume * (Slider - 26);
+        double volume = Audio.Volume;
+        percent.Text = Math.Round(volume * 100) + "%";
+        double x = volume * (Slider - 26);
         knob.Margin = new Thickness(x + 2, 0, 0, 0);
         level.Width = x + 13;
     }
@@ -537,9 +597,9 @@ public class ControlCenter : Window
             var fall = new TranslateTransform();
             var piece = pieces[i].Item1;
             if (piece.Cursor == Cursors.Hand) continue; // knöpfe haben ihre eigene feder
-            Feder.Set(fall, TranslateTransform.YProperty, -12 - i * 5);
+            Feder.Set(fall, TranslateTransform.YProperty, -8 - i * 1.4);
             piece.RenderTransform = fall;
-            Feder.To(fall, TranslateTransform.YProperty, 0, 0.3 + i * 0.05, 0.72);
+            Feder.To(fall, TranslateTransform.YProperty, 0, 0.26 + i * 0.012, 0.88);
         }
     }
 
@@ -563,6 +623,7 @@ public class ControlCenter : Window
     {
         if (!IsVisible || leaving) return;
         leaving = true;
+        refresh.Stop();
         Feder.Scale(scale, 0.93, 0.22);
         Feder.To(this, OpacityProperty, 0, 0.18, 1, delegate { if (leaving) { leaving = false; Hide(); } });
     }

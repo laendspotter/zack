@@ -155,6 +155,9 @@ public partial class Island
         extras.Start();
     }
 
+    public DateTime? TimerEnd { get { return timerEnd; } }
+    public void StopTimer() { timerEnd = null; RefreshExtras(); }
+
     public void StartTimer(int minutes)
     {
         timerEnd = DateTime.Now.AddMinutes(minutes);

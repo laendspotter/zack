@@ -28,34 +28,37 @@ public partial class SettingsWindow
     {
         if (taught) return;
         taught = true;
-        var hotkey = (Hotkeys.FirstOrDefault(k => k[0] == Config.Get("hotkey", "alt")) ?? Hotkeys[0])[1];
         Add("suche", "die suche", "ein feld für alles.", () =>
         {
-            Tip(hotkey, "suche öffnen, tippen, enter. esc schließt.");
+            Tip(SearchKey(), "suche öffnen, tippen, enter. esc leert zuerst das feld und schließt dann.");
             Tip("app-name", "programm starten. strg + umschalt + enter startet als admin.");
             Tip("12*8", "rechnen, enter kopiert das ergebnis.");
             Tip("play, sperren, standby", "befehle. neu starten und herunterfahren brauchen zweimal enter.");
-            Tip(Sprache.T("einstellungen"), "öffnet alles zum anpassen.");
+            Tip("einstellungen", "öffnet alles zum anpassen.");
+            Tip("about", "zeigt hardware, windows und die zack-version.");
         });
         Add("die insel", "die insel oben", "drüberfahren klappt sie auf.", () =>
         {
-            Tip("musik", "titel, steuerung und bei spotify / apple music der liedtext. mausrad verschiebt den text.");
-            Tip("anrufe", "wer dran ist, wie lang, mikro stumm.");
+            Tip("musik", "wenn lyrics da sind, scrollst du mit dem mausrad oder passt bei synchronen lyrics das timing an.");
+            Tip("anrufe", "anruf-app, dauer und mikrofon anzeigen. mit einem klick stummschalten.");
             Tip("leere insel", "uhr, datum, akku und timer.");
             Tip("ai-status", "claude oder gpt zeigen balken, fertig und fragen. klick räumt den eintrag weg.");
         });
         Add("mac-look", "leiste, dock und co", "nur mit eingeschaltetem mac-skin.", () =>
         {
-            Tip("windows-taste", "launchpad mit allen apps.");
+            Tip("windows-taste", "öffnet das launchpad. bei verdecktem desktop öffnet sich die kleine suche.");
+            Tip("kontrollzentrum", "oben rechts. lautstärke per mausrad oder nach einem klick mit den pfeiltasten ändern.");
             Tip("maximiertes fenster", "alles geht weg. maus kurz an den oberen oder unteren rand holt es zurück.");
             Tip("blitz oben links", "menü, darin „zack …“ mit allen schaltern.");
             Tip("symbol bei der uhr", "ohne skin findest du dort an/aus, hintergrund, demo und beenden.");
             Tip("zuruecksetzen.cmd", "notfall: holt taskleiste und altes hintergrundbild zurück.");
         });
-        Add("extras", "ladescreen, ai und videos", "das neue zeug.", () =>
+        Add("extras", "deine shortcuts", "direkt ausprobieren.", () =>
         {
+            Tip("strg+alt+↑", "mission control: fenster wählen");
+            Tip("strg+alt+n", "notiz oder erinnerung erstellen.");
             Tip("einstellungen > ladescreen", "theme, farbe, tempo, banner-text oder den weg selber malen.");
-            Tip("ai einrichten", "steht in LIESMICH.txt: ein kurzer text für claude oder codex.");
+            Tip("ai einrichten", "für ai-meldungen in den einstellungen unter ai den passenden prompt kopieren.");
             Tip("demo für videos", "im zack-menü: zeigt alles von selbst, zum abfilmen. esc stoppt.");
         });
     }

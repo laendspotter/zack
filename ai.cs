@@ -244,7 +244,7 @@ public partial class Island
             {
                 if (partner != null) Put(row, Chip("→ " + partner, Sprache.T("aufgabe an ") + partner + Sprache.T(" weitergeben, ") + task.Who + Sprache.T(" stoppt"), () => HandOver(task)), BigW - 190, 2);
                 Put(row, Chip(Sprache.T("zuruf"), Sprache.T("was reinrufen, kommt beim nächsten schritt an"), () => { if (AskNote != null) AskNote(task.Key, task.Who); }), BigW - 130, 2);
-                Put(row, Chip(t.Stopped ? "weiter" : "stopp", t.Stopped ? "darf wieder tools benutzen" : "keine neuen tools mehr, bis du weiter sagst", () => Stop(task, !task.Stopped)), BigW - 70, 2);
+                Put(row, Chip(Sprache.T(t.Stopped ? "weiter" : "stopp"), Sprache.T(t.Stopped ? "darf wieder tools benutzen" : "keine neuen tools mehr, bis du weiter sagst"), () => Stop(task, !task.Stopped)), BigW - 70, 2);
             }
             var text = new TextBlock();
             Text(text, 13, 250, BigW - 60);

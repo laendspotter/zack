@@ -834,7 +834,12 @@ public class Dock : SkinWindow
         side.Opacity = plate.Opacity;
         double corner = Config.Get("dock-ecken", "rund") == "eckig" ? 8 : Config.Get("dock-ecken", "rund") == "kreis" ? 36 : 20;
         plate.CornerRadius = new CornerRadius(corner);
-        side.CornerRadius = new CornerRadius(corner + 2);
+        side.CornerRadius = new CornerRadius(corner);
+        side.RenderTransform = Transform.Identity;
+        side.Child = Glas.Stack(corner, 5);
+        var face = (Border)plate.Child;
+        face.CornerRadius = plate.CornerRadius;
+        Glas.Radius((Grid)face.Child, corner);
         if (backing == "getoent")
         {
             // farbschicht unter das vorhandene glas legen, nicht statt dessen
@@ -850,7 +855,14 @@ public class Dock : SkinWindow
         root.Children.Add(label);
         Content = root;
 
-        row.MouseMove += (o, e) => { mouseX = e.GetPosition(row).X; Ease(1); Magnify(mouseX); };
+        row.MouseMove += (o, e) =>
+        {
+            // Im festen Fenster messen. Die Zeile wandert beim Vergrößern.
+            targetX = e.GetPosition(this).X;
+            if (strength == 0) mouseX = targetX;
+            Ease(1);
+        };
+        Closed += delegate { CompositionTarget.Rendering -= Step; };
         row.MouseLeave += delegate { label.Visibility = Visibility.Hidden; Ease(0); };
         Refresh();
     }
@@ -1012,7 +1024,7 @@ public class Dock : SkinWindow
         return names.TryGetValue(item.Key, out name) ? name : item.Key.Substring(Store.Length).Split('_')[0];
     }
 
-    double mouseX, strength, goal;
+    double mouseX, targetX, strength, goal;
     bool easing;
     readonly Stopwatch frame = new Stopwatch();
 
@@ -1020,8 +1032,15 @@ public class Dock : SkinWindow
     void Ease(double to)
     {
         goal = to;
-        if (!SystemParameters.ClientAreaAnimation) { strength = to; Magnify(mouseX); return; }
-        if (easing || strength == goal) return;
+        if (!SystemParameters.ClientAreaAnimation || Config.Get("anim-tempo", "normal") == "aus")
+        {
+            if (easing) { CompositionTarget.Rendering -= Step; easing = false; }
+            mouseX = targetX;
+            strength = to;
+            Magnify(mouseX - row.TranslatePoint(new Point(), this).X);
+            return;
+        }
+        if (easing || (strength == goal && mouseX == targetX)) return;
         easing = true;
         frame.Restart();
         CompositionTarget.Rendering += Step;
@@ -1032,24 +1051,27 @@ public class Dock : SkinWindow
         double dt = frame.Elapsed.TotalSeconds;
         frame.Restart();
         strength += (goal - strength) * (1 - Math.Exp(-dt * 16));
-        if (Math.Abs(goal - strength) < 0.004)
+        mouseX += (targetX - mouseX) * (1 - Math.Exp(-dt * 36));
+        if (Math.Abs(mouseX - targetX) < 0.15) mouseX = targetX;
+        if (Math.Abs(goal - strength) < 0.004 && mouseX == targetX)
         {
             strength = goal;
             easing = false;
             CompositionTarget.Rendering -= Step;
         }
-        Magnify(mouseX);
+        Magnify(mouseX - row.TranslatePoint(new Point(), this).X);
     }
 
     // die lupe: je näher die maus, desto größer
     void Magnify(double x)
     {
-        double left = 0;
+        double left = 0, total = 0;
+        int index = 0;
         foreach (UIElement child in row.Children)
         {
             var box = child as Grid;
             double w = box == null ? 13 : box.Width;
-            var item = items.FirstOrDefault(i => i.Box == box);
+            var item = box == null ? null : items[index++];
             if (item != null)
             {
                 double dist = Math.Abs(x - (left + w / 2));
@@ -1058,10 +1080,11 @@ public class Dock : SkinWindow
                 item.Icon.Width = item.Icon.Height = size;
                 item.Box.Width = size + Gap;
             }
+            total += box == null ? 13 : box.Width;
             left += w;
         }
-        plate.Width = row.Children.Cast<FrameworkElement>().Sum(c => c is Grid ? c.Width : 13) + 10;
-        PlaceLabel();
+        plate.Width = total + 10;
+        if (label.Visibility == Visibility.Visible && items.Count > 0) PlaceLabel();
     }
 
     // erst wenn die icons ihre neue größe haben, das schild mittig drüber setzen
@@ -1069,7 +1092,8 @@ public class Dock : SkinWindow
     {
         var root = (FrameworkElement)Content;
         root.UpdateLayout();
-        var item = items.OrderByDescending(i => i.Box.Width).First();
+        var item = items.FirstOrDefault(i => i.Box.IsMouseOver);
+        if (item == null) return;
         labelText.Text = LabelFor(item);
         // rand vor dem messen auf null, sonst zählt DesiredSize den alten rand mit
         label.Margin = new Thickness(0);
@@ -1080,7 +1104,7 @@ public class Dock : SkinWindow
 
     void Bounce(Item item)
     {
-        if (!SystemParameters.ClientAreaAnimation) return;
+        if (!SystemParameters.ClientAreaAnimation || Config.Get("anim-tempo", "normal") == "aus") return;
         // wie ein ball: jeder sprung niedriger und kürzer, oben langsam, unten schnell
         var a = new DoubleAnimationUsingKeyFrames();
         var up = new QuadraticEase { EasingMode = EasingMode.EaseOut };

@@ -9,6 +9,7 @@ using System.Windows.Media;
 
 public static class Config
 {
+    static readonly object gate = new object();
     static readonly string file = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "einstellungen.txt");
     static readonly Dictionary<string, string> values = Load();
 
@@ -31,14 +32,27 @@ public static class Config
     public static string Get(string key, string fallback)
     {
         string v;
-        return values.TryGetValue(key, out v) ? v : fallback;
+        lock (gate) return values.TryGetValue(key, out v) ? v : fallback;
     }
 
     public static void Set(string key, string value)
     {
-        values[key] = value;
-        try { File.WriteAllLines(file, values.Select(p => p.Key + "=" + p.Value).ToArray()); }
-        catch { }
+        lock (gate)
+        {
+            values[key] = value;
+            string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllLines(temp, values.Select(p => p.Key + "=" + p.Value).ToArray());
+                if (File.Exists(file)) File.Replace(temp, file, null);
+                else File.Move(temp, file);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine(ex.Message);
+                try { File.Delete(temp); } catch { }
+            }
+        }
     }
 
     // ---------- akzentfarbe ----------

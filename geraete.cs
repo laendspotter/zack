@@ -9,6 +9,7 @@ using System.Threading;
 public static class Devices
 {
     public static Action<string> Note; // kommt vom hintergrund-thread
+    public static volatile Dictionary<string, int> Last = new Dictionary<string, int>(); // fürs akku-widget
     static Thread worker;
 
     public static void Start()
@@ -26,15 +27,17 @@ public static class Devices
         {
             try
             {
-                if (Parts.On("geraete"))
+                bool tell = Parts.On("geraete");
+                if (tell || Widgets.Shown("akku"))
                 {
                     var now = Bluetooth();
                     Controllers(now);
+                    Last = now;
                     foreach (var d in now)
                     {
                         bool fresh = before != null && !before.ContainsKey(d.Key);
                         bool empty = d.Value >= 0 && d.Value <= 15 && low.Add(d.Key);
-                        if ((fresh || empty) && Note != null)
+                        if (tell && (fresh || empty) && Note != null)
                             Note(d.Key + (d.Value >= 0 ? " · " + d.Value + " %" : Sprache.T(" verbunden")));
                         if (d.Value > 20) low.Remove(d.Key);
                     }

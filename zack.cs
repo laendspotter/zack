@@ -86,6 +86,7 @@ public partial class Zack : Window
         Cmd("sleep", "standby", "sleep schlafen energie sparen"),
         Cmd("mission", Sprache.T("mission control"), "mission control übersicht alle fenster exposé windows overview"),
         Cmd("merker", Sprache.T("neue notiz / erinnerung"), "notiz erinnerung erinnern merken note reminder timer wecker"),
+        Cmd("aboutpc", Sprache.T("Über diesen PC"), "about pc specs hardware version zack version über diesen pc ueber"),
         Cmd("keys", Sprache.T("tastenkürzel"), "tastenkürzel hilfe shortcuts keyboard help hotkeys"),
         Cmd("restart", Sprache.T("neu starten"), "restart reboot neustart"),
         Cmd("shutdown", Sprache.T("herunterfahren"), "shutdown ausschalten aus herunterfahren"),
@@ -285,6 +286,7 @@ public partial class Zack : Window
     static int Score(string name, string q)
     {
         string n = name.ToLowerInvariant();
+        if (n == q) return 160;
         if (n.StartsWith(q)) return 100;
         if (n.Contains(" " + q)) return 80;
         if (n.Contains(q)) return 60;
@@ -293,6 +295,13 @@ public partial class Zack : Window
         int i = 0;
         foreach (char c in n) if (i < q.Length && c == q[i]) i++;
         return i == q.Length && q.Length > 1 ? 20 : 0;
+    }
+
+    static int SearchScore(Entry a, string q)
+    {
+        if (a.Kind == "cmd") return 70;
+        int score = Score(a.Name, q);
+        return score > 0 && Launchpad.Junk(a) ? score - 15 : score;
     }
 
     int Used(string id) { int n; return usage.TryGetValue(id, out n) ? n : 0; }
@@ -310,15 +319,15 @@ public partial class Zack : Window
         else
         {
             // befehle erst ab 2 zeichen und nur bei wortanfang, sonst landet man aus versehen bei "herunterfahren"
-            var commands = Commands.Where(c => q.Length > 1 && (" " + c.Name + " " + c.Words).Contains(" " + q));
-            hits = apps.Concat(commands).Select(a => new { a, score = a.Kind == "cmd" ? 70 : Score(a.Name, q) - (Score(a.Name, q) > 0 && Launchpad.Junk(a) ? 15 : 0) })
+            var commands = Commands.Where(c => q.Length > 1 && (" " + c.Name + " " + c.Words).IndexOf(" " + q, StringComparison.OrdinalIgnoreCase) >= 0);
+            hits = apps.Concat(commands).Select(a => new { a, score = SearchScore(a, q) })
                 .Where(x => x.score > 0)
                 .Concat(windows.Select(w => new { a = w, score = WindowScore(w, q) }).Where(x => x.score > 0).OrderByDescending(x => x.score).Take(3))
                 .OrderByDescending(x => x.score + Math.Min(Used(x.a.Id), 20) * 2)
                 .ThenBy(x => x.a.Name.Length)
                 .Select(x => x.a).Take(MaxRows).ToList();
 
-            if (q.Length >= 3) hits.AddRange(FileHits(q, 3).Take(Math.Max(0, MaxRows - 1 - hits.Count)));
+            if (q.Length >= 3 && hits.Count < MaxRows - 1) hits.AddRange(FileHits(q, 3).Take(Math.Max(0, MaxRows - 1 - hits.Count)));
 
             string shown, copy;
             if (Calc.Try(raw, out shown, out copy)) hits.Insert(0, new Entry { Name = "= " + shown, Id = copy, Kind = "calc" });
@@ -464,6 +473,7 @@ public partial class Zack : Window
             case "umzug": return "\uE8DE";
             case "wrapped": return "\uE9D2";
             case "focus": return "\uE7B3";
+            case "aboutpc": return "\uE946";
             case "keys": return "\uE765";
             case "mission": return "\uE7C4";
             case "merker": return "\uE823";
@@ -496,6 +506,7 @@ public partial class Zack : Window
             case "umzug": OpenUmzug(); break;
             case "wrapped": Wrapped.Show(); break;
             case "focus": Fokus.Toggle(); break;
+            case "aboutpc": Dispatcher.BeginInvoke((Action)UeberPc.Show); break;
             case "keys": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)(() => Karte.Shortcuts(SettingsWindow.Hotkeys.First(k => k[0] == Config.Get("hotkey", "alt"))[1]))); break;
             case "mission": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)Mission.Toggle); break; // erst muss die suche weg sein
             case "merker": Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, (Action)Merker.Ask); break;
@@ -678,7 +689,12 @@ public partial class Zack : Window
         bool up = key == Key.Up || (key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift);
         if (key == Key.Escape) { if (box.Text.Length > 0) box.Clear(); else Dismiss(); } // wie spotlight: erst leeren, dann zu
         else if (down || up) { if (hits.Count > 0) { selected = (selected + (down ? 1 : hits.Count - 1)) % hits.Count; Highlight(); } } // tab darf den fokus nie wegnehmen
-        else if (key == Key.Enter) Run(ctrlShift);
+        else if (key == Key.Enter) { if (!e.IsRepeat) Run(ctrlShift); }
+        else if (Keyboard.Modifiers == ModifierKeys.None && (key == Key.PageUp || key == Key.PageDown) && hits.Count > 0)
+        {
+            selected = key == Key.PageUp ? 0 : hits.Count - 1;
+            Highlight();
+        }
         else return;
         e.Handled = true;
     }
@@ -905,7 +921,7 @@ public partial class Zack : Window
         var h = new WindowInteropHelper(this).EnsureHandle(); // handle ohne fenster zu zeigen
         // die gewählte kombi, sonst was grad frei ist
         var order = new[] { Config.Get("hotkey", "alt"), "alt", "strg", "strgalt" };
-        var used = order.FirstOrDefault(k => Register(h, k));
+        var used = order.Distinct().FirstOrDefault(k => SettingsWindow.Hotkeys.Any(v => v[0] == k) && Register(h, k));
         if (used == null) return false;
         string hotkey = SettingsWindow.Hotkeys.First(k => k[0] == used)[1];
         hotkeys = true;
@@ -986,6 +1002,7 @@ public partial class Zack : Window
         SettingsWindow settings = null;
         var hooks = new Hooks
         {
+            ActiveKey = () => used,
             AutoStart = IsAutoStart,
             SetAutoStart = on => { SetAutoStart(on); auto.Checked = on; },
             Skin = () => skin.Active,
@@ -998,6 +1015,7 @@ public partial class Zack : Window
             },
             SetHotkey = key =>
             {
+                if (key == used) { Config.Set("hotkey", key); return true; }
                 if (!Register(h, key)) { Register(h, used); return false; }
                 used = key;
                 hotkey = SettingsWindow.Hotkeys.First(k => k[0] == used)[1];
@@ -1040,12 +1058,13 @@ public partial class Zack : Window
             }
             settings.Activate();
         };
+        Widgets.Customize = id => { openSettings(); settings.ShowWidget(id); };
         menu.Items.Add(Sprache.T("einstellungen …"), null, delegate { openSettings(); });
         menu.Items.Add(Sprache.T("über zack"), null, delegate
         {
-            MessageBox.Show("zack " + typeof(Zack).Assembly.GetName().Version.ToString(3) + "\n\n" + hotkey + Sprache.T(": suche\nanleitung: LIESMICH.txt im zack-ordner"), "zack");
+            MessageBox.Show(UeberPc.VersionLabel + "\n" + UeberPc.Signature + "\n\n" + Sprache.T(hotkey) + Sprache.T(": suche\nanleitung: LIESMICH.txt im zack-ordner"), "zack");
         });
-        menu.Items.Add("beenden", null, delegate { skin.Off(); Audio.UnmuteIfOurs(); tray.Visible = false; Application.Current.Shutdown(); });
+        menu.Items.Add(Sprache.T("beenden"), null, delegate { skin.Off(); Audio.UnmuteIfOurs(); tray.Visible = false; Application.Current.Shutdown(); });
 
         Mac.Style(menu);
         tray = new WF.NotifyIcon { Icon = MakeIcon(), Text = "zack (" + hotkey + ")", ContextMenuStrip = menu, Visible = true };
@@ -1064,7 +1083,8 @@ public partial class Zack : Window
         skin.Center = center.Toggle;
         // nur mit skin. füllt ein fenster den bildschirm, kommt das kleine popup statt launchpad
         quickLook = new QuickLook();
-        Widgets.Start(island);
+        bool firstSetup = SettingsWindow.NewUser;
+        if (!firstSetup) Widgets.Start(island);
         Schnappschuss.Start();
         Merker.Start();
         Karte.Start();
@@ -1119,7 +1139,12 @@ public partial class Zack : Window
         Application.Current.SessionEnding += (o, a) => { skin.Off(); XpSounds.Bye(a.ReasonSessionEnding); };
         Application.Current.DispatcherUnhandledException += (o, a) => { Log(a.Exception); a.Handled = true; }; // ein fehler reißt nicht gleich alles um
         // beim allerersten start nix ungefragt umstellen: erst die einführung
-        if (SettingsWindow.NewUser) new SettingsWindow(hooks, true).Show();
+        if (firstSetup)
+        {
+            var setup = new SettingsWindow(hooks, true);
+            setup.Closed += delegate { Widgets.Start(island); };
+            setup.Show();
+        }
         else
         {
             // nach einem update: schwarz, die neuen sachen einrichten, alles lädt dahinter, dann reveal

@@ -12,6 +12,7 @@ using System.Windows.Shapes;
 public class Hooks
 {
     public Func<bool> AutoStart, Skin, Island;
+    public Func<string> ActiveKey;
     public Action<bool> SetAutoStart, SetSkin, SetIsland;
     public Func<string, bool> SetHotkey;      // false = tastenkombi ist schon belegt
     public Action PartsChanged, Rebuild, FontChanged, WallChanged, TimersChanged, Intro, DrawPath, TestAi, Umzug;
@@ -66,6 +67,7 @@ public partial class SettingsWindow : Window
         Tab("allgemein", "\uE713", General);
         Tab("aussehen", "\uE790", Looks);
         Tab("anpassen", "\uE771", Customize);
+        Tab("widgets", "\uE74C", WidgetPage);
         Tab("insel", "\uE7F4", IslandPage);
         Tab("ai", "\uE99A", AiPage);
         Tab("dock", "\uE71D", DockPage);
@@ -103,7 +105,7 @@ public partial class SettingsWindow : Window
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         var color = name == "allgemein" ? Color.FromRgb(142, 142, 147) : name == "aussehen" ? Color.FromRgb(175, 82, 222) : name == "anpassen" ? Color.FromRgb(255, 149, 0)
-            : name == "insel" ? Color.FromRgb(72, 72, 78) : name == "ai" ? Color.FromRgb(94, 92, 230) : name == "dock" ? Color.FromRgb(0, 122, 255)
+            : name == "widgets" ? Color.FromRgb(52, 199, 89) : name == "insel" ? Color.FromRgb(72, 72, 78) : name == "ai" ? Color.FromRgb(94, 92, 230) : name == "dock" ? Color.FromRgb(0, 122, 255)
             : name == "hintergrund" ? Color.FromRgb(50, 173, 230) : Color.FromRgb(255, 45, 85);
         row.Children.Add(new Border
         {
@@ -170,7 +172,7 @@ public partial class SettingsWindow : Window
         var row = new DockPanel { Background = Brushes.Transparent, Cursor = Cursors.Hand, MinHeight = 34 };
         DockPanel.SetDock(track, System.Windows.Controls.Dock.Right);
         row.Children.Add(track);
-        row.Children.Add(new TextBlock { Text = Sprache.T(name), Foreground = fg, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = Sprache.T(name), Foreground = fg, FontSize = 13.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         Click(row, () => { on = !on; draw(); set(on); });
         Row(row);
     }
@@ -225,7 +227,6 @@ public partial class SettingsWindow : Window
 
     void Customize()
     {
-        Action widgets = Widgets.Reload;
         Head("downloads-ordner");
         var path = new TextBlock { Text = Ordner.Downloads, Foreground = fg, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
         page.Children.Add(path);
@@ -244,18 +245,10 @@ public partial class SettingsWindow : Window
         Head("bewegung");
         Option("animationen: tempo", "anim-tempo", "normal", null, "ruhig", "ruhig", "normal", "normal", "flott", "flott", "aus", "aus");
         Option("animationen: nachfedern", "anim-federn", "normal", null, "keins", "keins", "normal", "normal", "viel", "viel");
-        Option("widgets heben sich unter der maus", "widget-hover", "an", widgets, "an", "an", "aus", "aus");
         Head("downloads-stapel");
         Option("dateien im stapel", "stapel-anzahl", "6", null, "4", "4", "6", "6", "8", "8", "12", "12");
         Option("form vom stapel", "stapel-bogen", "an", null, "an", "bogen", "aus", "gerade");
-        Option("widget-größe", "widget-groesse", "mittel", Widgets.Resize, "klein", "klein", "mittel", "mittel", "gross", "groß");
-        Option("widget-ecken", "widget-ecken", "rund", widgets, "eckig", "eckig", "rund", "rund", "kreis", "sehr rund");
-        Head("aussehen der widgets");
-        Option("widget-stil", "widget-stil", "normal", widgets, "normal", "normal", "klar", "klarsicht", "getoent", "getönt");
-        Option("widget-hintergrund", "widget-deckkraft", "mittel", widgets, "leicht", "durchsichtig", "mittel", "mittel", "dunkel", "dunkel");
-        Option("widgets festhalten", "widget-fest", "aus", null, "aus", "verschiebbar", "an", "fest");
-        Option("uhr: zifferblatt", "uhr-blatt", "hell", widgets, "hell", "hell", "dunkel", "dunkel");
-        Option("uhr: sekundenzeiger", "uhr-sekunden", "gleiten", widgets, "gleiten", "gleiten", "ticken", "ticken", "aus", "aus");
+        Head("fokus und screenshots");
         Option("fokus-modus: wie dunkel", "fokus-staerke", "150", () => { if (Fokus.On) { Fokus.Toggle(); Fokus.Toggle(); } }, "90", "leicht", "150", "mittel", "210", "stark");
         Option("screenshot-vorschau: wo", "schnappschuss-seite", "rechts", null, "links", "unten links", "rechts", "unten rechts");
         Option("screenshot-vorschau: wie groß", "schnappschuss-groesse", "mittel", null, "klein", "klein", "mittel", "mittel", "gross", "groß");
@@ -271,13 +264,25 @@ public partial class SettingsWindow : Window
         Head("alles zurücksetzen");
         Pick(new[] { new[] { "ja", "anpassungen auf standard" } }, "", v =>
         {
-            foreach (var pair in new[] { "downloads-ordner=", "stapel-anzahl=6", "stapel-bogen=an", "widget-groesse=mittel", "widget-ecken=rund", "widget-deckkraft=mittel", "widget-fest=aus", "uhr-blatt=hell", "uhr-sekunden=gleiten", "fokus-staerke=150", "schnappschuss-seite=rechts", "schnappschuss-groesse=mittel", "schnappschuss-dauer=6", "leiste-stunden=" + (Sprache.En ? "12" : "24"), "leiste-sekunden=aus", "leiste-datum=an", "dock-hintergrund=mittel", "anim-tempo=normal", "anim-federn=normal", "widget-hover=an", "leiste-stil=klar", "widget-stil=normal", "dock-ecken=rund" })
+            foreach (var pair in new[] { "downloads-ordner=", "stapel-anzahl=6", "stapel-bogen=an", "fokus-staerke=150", "schnappschuss-seite=rechts", "schnappschuss-groesse=mittel", "schnappschuss-dauer=6", "leiste-stunden=" + (Sprache.En ? "12" : "24"), "leiste-sekunden=aus", "leiste-datum=an", "dock-hintergrund=mittel", "anim-tempo=normal", "anim-federn=normal", "leiste-stil=klar", "dock-ecken=rund" })
                 Config.Set(pair.Split('=')[0], pair.Split('=')[1]);
-            Widgets.Reload();
             hooks.WallChanged();
             Show("anpassen", Customize);
             return false;
         });
+    }
+
+    void LanguagePicker(bool setup)
+    {
+        Head("sprache");
+        Pick(new[] { new[] { "de", "deutsch" }, new[] { "de-genz", "deutsch · gen z" }, new[] { "en", "english" } },
+            Config.Get("sprache", "de"), key =>
+            {
+                if (setup) { Sprache.Choose(key); Go(0); }
+                else Config.Set("sprache", key);
+                return true;
+            });
+        Hint(Sprache.T(setup ? "die auswahl gilt sofort für die einrichtung. für alle menüs zack neu starten." : "gilt nach einem neustart von zack"));
     }
 
     void General()
@@ -285,23 +290,20 @@ public partial class SettingsWindow : Window
         Toggle("mit windows starten", hooks.AutoStart(), hooks.SetAutoStart);
         Toggle("mac-skin (leiste, dock, schreibtisch)", hooks.Skin(), hooks.SetSkin);
         Toggle("liquid glass (dickes 3d-glas)", Glas.On, Glas.Set);
-        Head("sprache");
-        Pick(new[] { new[] { "de", "deutsch" }, new[] { "en", "english" } }, Config.Get("sprache", "de"), key => { Config.Set("sprache", key); return true; });
-        page.Children.Add(new TextBlock { Text = Sprache.T("gilt nach einem neustart von zack"), Foreground = dim, FontSize = 12 });
+        LanguagePicker(false);
         Toggle(Sprache.T("vorschau nach screenshots"), Config.Get("schnappschuss", "an") == "an", on => Config.Set("schnappschuss", on ? "an" : "aus"));
         Toggle("zack selbst updaten", Config.Get("auto-update", "an") == "an", on => Config.Set("auto-update", on ? "an" : "aus"));
         Head("mitteilungen");
         Toggle(Sprache.T("karte, wenn ein download fertig ist"), Config.Get("download-karte", "an") == "an", on => Config.Set("download-karte", on ? "an" : "aus"));
         Toggle(Sprache.T("karte, wenn ein stick eingesteckt wird"), Config.Get("stick-karte", "an") == "an", on => Config.Set("stick-karte", on ? "an" : "aus"));
-        Head("widgets");
-        foreach (var k in Widgets.Kinds) { var id = k[0]; Toggle(k[1], Widgets.Shown(id), on => Widgets.Set(id, on)); }
+        Head("tastenkürzel");
         Option("mission control mit strg+alt+pfeil hoch", "mission-taste", "an", Zack.ExtraKeys, "an", "an", "aus", "aus");
         Option("notiz/erinnerung mit strg+alt+n", "merker-taste", "an", Zack.ExtraKeys, "an", "an", "aus", "aus");
         Head("aktive ecke unten rechts");
         Pick(new[] { new[] { "aus", "aus" }, new[] { "fenster", "mission control" }, new[] { "desktop", "schreibtisch" } }, Config.Get("ecke", "aus"), key => { Config.Set("ecke", key); return true; });
         Head("suche öffnen mit");
         var note = new TextBlock { Foreground = dim, FontSize = 12, TextWrapping = TextWrapping.Wrap };
-        Pick(Hotkeys, Config.Get("hotkey", "alt"), key =>
+        Pick(Hotkeys, hooks.ActiveKey == null ? Config.Get("hotkey", "alt") : hooks.ActiveKey(), key =>
         {
             bool ok = hooks.SetHotkey(key);
             note.Text = ok ? "" : Sprache.T("die kombi benutzt schon ein anderes programm");
